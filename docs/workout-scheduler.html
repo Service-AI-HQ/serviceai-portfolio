@@ -80,6 +80,29 @@ input[type=checkbox]{accent-color:var(--brand)}
 @media(max-width:540px){.catalog{grid-template-columns:1fr}.panel{padding:12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar label{width:100%}.title h1{font-size:2.3rem}}
 
 .legend{display:flex;flex-wrap:wrap;gap:8px 13px;margin:12px 0;color:var(--muted);font-size:.75rem}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.catalog-intro{display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap;margin-bottom:20px}
+.catalog-intro .field{min-width:min(100%,240px)}
+.library-group{margin-top:30px}.library-group>h2{margin:0 0 10px;font-size:1.25rem}
+.library-group .catalog{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.library-group .preview{height:78px;justify-items:start;padding:12px 18px;color:#1a4147}
+.preview .badge{font-size:25px;font-weight:800;letter-spacing:-.06em}
+.library-group:nth-of-type(even) .preview{background:#e8eaf7;color:#403a72}
+.library-group:nth-of-type(3n) .preview{background:#f2ead9;color:#6a5019}
+.result{padding:14px;background:var(--tint);border-radius:8px;margin-bottom:9px}
+.result h3{margin:0 0 5px}.result p{margin:0;white-space:pre-wrap}
+#tool textarea{width:100%;resize:vertical}
+#tool .actions{margin-top:8px}
+#tool .field{margin-bottom:5px}
+#tool .record .btn{margin-top:6px}
+#tool .record:first-child{padding-top:0}
+.mini-card{background:#e7eeef;border:1px solid #d2dfe1;padding:19px;border-radius:12px;min-height:124px}
+.mini-card p{margin:.35em 0}
+.screen{position:relative;overflow:hidden;min-height:125px;display:grid;place-items:center;border-radius:10px;background:#263944;color:#f7faf9;text-align:center;padding:12px}
+.screen .scene{white-space:pre-line;font-size:1.2rem}.screen.alt{background:#535178}
+.timeline{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.timeline .pill{min-height:32px;justify-content:center}
+.chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
+.metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
+.filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
 </style>
 </head>
 <body>

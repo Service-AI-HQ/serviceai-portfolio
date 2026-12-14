@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Workflow demos</title>
+<title>Workflow demo library</title>
 <style>:root{color-scheme:light;--paper:#f3f5f7;--surface:#fff;--ink:#172534;--muted:#526074;--line:#dce2e9;--brand:#165f58;--tint:#e8f4f1;--green:#21705a;--danger:#9b3828;--warn:#845915;--shadow:0 5px 25px #1b34420b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
@@ -80,13 +80,77 @@ input[type=checkbox]{accent-color:var(--brand)}
 @media(max-width:540px){.catalog{grid-template-columns:1fr}.panel{padding:12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar label{width:100%}.title h1{font-size:2.3rem}}
 
 .legend{display:flex;flex-wrap:wrap;gap:8px 13px;margin:12px 0;color:var(--muted);font-size:.75rem}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.catalog-intro{display:flex;justify-content:space-between;gap:15px;align-items:end;flex-wrap:wrap;margin-bottom:20px}
+.catalog-intro .field{min-width:min(100%,240px)}
+.library-group{margin-top:30px}.library-group>h2{margin:0 0 10px;font-size:1.25rem}
+.library-group .catalog{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.library-group .preview{height:78px;justify-items:start;padding:12px 18px;color:#1a4147}
+.preview .badge{font-size:25px;font-weight:800;letter-spacing:-.06em}
+.library-group:nth-of-type(even) .preview{background:#e8eaf7;color:#403a72}
+.library-group:nth-of-type(3n) .preview{background:#f2ead9;color:#6a5019}
+.result{padding:14px;background:var(--tint);border-radius:8px;margin-bottom:9px}
+.result h3{margin:0 0 5px}.result p{margin:0;white-space:pre-wrap}
+#tool textarea{width:100%;resize:vertical}
+#tool .actions{margin-top:8px}
+#tool .field{margin-bottom:5px}
+#tool .record .btn{margin-top:6px}
+#tool .record:first-child{padding-top:0}
+.mini-card{background:#e7eeef;border:1px solid #d2dfe1;padding:19px;border-radius:12px;min-height:124px}
+.mini-card p{margin:.35em 0}
+.screen{position:relative;overflow:hidden;min-height:125px;display:grid;place-items:center;border-radius:10px;background:#263944;color:#f7faf9;text-align:center;padding:12px}
+.screen .scene{white-space:pre-line;font-size:1.2rem}.screen.alt{background:#535178}
+.timeline{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.timeline .pill{min-height:32px;justify-content:center}
+.chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
+.metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
+.filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 
 <main id="main" class="shell">
-<header class="landing"><p class="eyebrow">Demo library</p><h1>Try the workflows</h1><p>Four interactive workspaces with fictional data. Open any demo to try a workflow or download its standalone HTML file.</p></header><ul class="catalog"><li><a class="demo-card" href="run-of-show.html"><div class="preview run-of-show" aria-hidden="true"><div class="mini-cues"><span>18:00</span><b>Doors open</b><span>18:30</span><b>Welcome</b><span>19:00</span><b>Keynote</b></div></div><div class="card-copy"><div class="card-group">Event production</div><h2>Run of show<span aria-hidden="true">↗</span></h2><p>Build a cue sheet, assign owners, and resolve timing conflicts.</p></div></a></li><li><a class="demo-card" href="ticket-inventory.html"><div class="preview ticket-inventory" aria-hidden="true"><div class="mini-ticket"><b>84%</b><span>Sell-through</span><div></div></div></div><div class="card-copy"><div class="card-group">Tour operations</div><h2>Ticket inventory<span aria-hidden="true">↗</span></h2><p>Manage holds and track sell-through across three performances.</p></div></a></li><li><a class="demo-card" href="ai-visibility-audit.html"><div class="preview ai-visibility-audit" aria-hidden="true"><div class="mini-audit"><b>76</b><span>Evidence score</span><div></div></div></div><div class="card-copy"><div class="card-group">Search intelligence</div><h2>AI visibility audit<span aria-hidden="true">↗</span></h2><p>Review a simulated audit, verify evidence, and export the next steps.</p></div></a></li><li><a class="demo-card" href="workout-scheduler.html"><div class="preview workout-scheduler" aria-hidden="true"><div class="mini-week"><span>M<b>✓</b></span><span>T<b>·</b></span><span>W<b>A</b></span><span>T<b>R</b></span><span>F<b>B</b></span></div></div><div class="card-copy"><div class="card-group">Fitness operations</div><h2>Workout planner<span aria-hidden="true">↗</span></h2><p>Rebalance a training week and record completed sessions.</p></div></a></li></ul>
+<header class="landing"><p class="eyebrow">Demo library</p><h1>Try the workflows</h1><p>Explore 30 interactive demos built around fictional examples. Each page works in your browser and can also be downloaded as standalone HTML.</p></header>
+<div class="toolbar"><label for="lookup">Find a demo</label><input id="lookup" type="search" placeholder="Search tools, apps, or workflows"><span id="count" role="status">30 demos</span></div>
+<section class="library-group" data-group><h2>Client operations</h2><ul class="catalog"><li data-demo><a class="demo-card" href="run-of-show.html"><div class="card-copy"><h2>Run of show<span aria-hidden="true">↗</span></h2><p>Edit a cue sheet and clear timing conflicts.</p></div></a></li><li data-demo><a class="demo-card" href="ticket-inventory.html"><div class="card-copy"><h2>Ticket inventory<span aria-hidden="true">↗</span></h2><p>Manage ticket allocations across three performances.</p></div></a></li><li data-demo><a class="demo-card" href="clinic-guide.html"><div class="card-copy"><h2>Clinic front desk<span aria-hidden="true">↗</span></h2><p>Ask about logistics and route messages to reception.</p></div></a></li><li data-demo><a class="demo-card" href="watch-intake.html"><div class="card-copy"><h2>Stock intake desk<span aria-hidden="true">↗</span></h2><p>Move sample pieces through check-in, review, and approval.</p></div></a></li><li data-demo><a class="demo-card" href="practice-scheduler.html"><div class="card-copy"><h2>Practice scheduler<span aria-hidden="true">↗</span></h2><p>Book and reschedule appointments in a fictional practice calendar.</p></div></a></li><li data-demo><a class="demo-card" href="consultation-review.html"><div class="card-copy"><h2>Consultation review<span aria-hidden="true">↗</span></h2><p>Review example capture quality and gate a draft report.</p></div></a></li></ul></section><section class="library-group" data-group><h2>Commerce and websites</h2><ul class="catalog"><li data-demo><a class="demo-card" href="shop-catalog.html"><div class="card-copy"><h2>Independent shop<span aria-hidden="true">↗</span></h2><p>Browse stock, build a cart, and review sample checkout totals.</p></div></a></li><li data-demo><a class="demo-card" href="publishing-calendar.html"><div class="card-copy"><h2>Publishing calendar<span aria-hidden="true">↗</span></h2><p>Turn scheduled items into published posts and inspect the updated queue.</p></div></a></li><li data-demo><a class="demo-card" href="barbershop-booking.html"><div class="card-copy"><h2>Barbershop booking<span aria-hidden="true">↗</span></h2><p>Choose a service, book a slot, and see it leave the schedule.</p></div></a></li><li data-demo><a class="demo-card" href="roofing-intake.html"><div class="card-copy"><h2>Roofing quote intake<span aria-hidden="true">↗</span></h2><p>Qualify a fictional inquiry by location, issue, and urgency.</p></div></a></li><li data-demo><a class="demo-card" href="plant-service-planner.html"><div class="card-copy"><h2>Plant service planner<span aria-hidden="true">↗</span></h2><p>Scope plant-care service and build a visit brief.</p></div></a></li><li data-demo><a class="demo-card" href="listing-studio.html"><div class="card-copy"><h2>Listing studio<span aria-hidden="true">↗</span></h2><p>Turn sample product details into a listing and social caption.</p></div></a></li><li data-demo><a class="demo-card" href="community-directory.html"><div class="card-copy"><h2>Local directory<span aria-hidden="true">↗</span></h2><p>Find, filter, and save example local listings.</p></div></a></li></ul></section><section class="library-group" data-group><h2>Research and agents</h2><ul class="catalog"><li data-demo><a class="demo-card" href="property-research.html"><div class="card-copy"><h2>Property research<span aria-hidden="true">↗</span></h2><p>Find fictional records and compare the evidence trail.</p></div></a></li><li data-demo><a class="demo-card" href="ai-visibility-audit.html"><div class="card-copy"><h2>AI visibility audit<span aria-hidden="true">↗</span></h2><p>Review evidence and prioritize search visibility improvements.</p></div></a></li><li data-demo><a class="demo-card" href="job-fit-workspace.html"><div class="card-copy"><h2>Job fit workspace<span aria-hidden="true">↗</span></h2><p>Tune ranking weights, shortlist results, and draft an application outline.</p></div></a></li><li data-demo><a class="demo-card" href="campaign-workbench.html"><div class="card-copy"><h2>Campaign workbench<span aria-hidden="true">↗</span></h2><p>Research a sample segment, draft messaging, and review it in stages.</p></div></a></li><li data-demo><a class="demo-card" href="restaurant-front-desk.html"><div class="card-copy"><h2>Restaurant front desk<span aria-hidden="true">↗</span></h2><p>Take a simulated call and complete or hand off the request.</p></div></a></li></ul></section><section class="library-group" data-group><h2>Creative tools</h2><ul class="catalog"><li data-demo><a class="demo-card" href="site-assembly.html"><div class="card-copy"><h2>Site assembly<span aria-hidden="true">↗</span></h2><p>Compose a landing page and preview it at two widths.</p></div></a></li><li data-demo><a class="demo-card" href="signature-studio.html"><div class="card-copy"><h2>Signature studio<span aria-hidden="true">↗</span></h2><p>Edit and export a clean HTML email signature.</p></div></a></li><li data-demo><a class="demo-card" href="shot-planner.html"><div class="card-copy"><h2>Shot planner<span aria-hidden="true">↗</span></h2><p>Adjust shot timing and export a production plan.</p></div></a></li><li data-demo><a class="demo-card" href="property-concepts.html"><div class="card-copy"><h2>Property concepts<span aria-hidden="true">↗</span></h2><p>Compare layout states and make a before-and-after presentation note.</p></div></a></li></ul></section><section class="library-group" data-group><h2>Native app previews</h2><ul class="catalog"><li data-demo><a class="demo-card" href="digital-card.html"><div class="card-copy"><h2>Digital contact card<span aria-hidden="true">↗</span></h2><p>Edit a digital profile and simulate its NFC route.</p></div></a></li><li data-demo><a class="demo-card" href="camera-switcher.html"><div class="card-copy"><h2>Dual-camera switcher<span aria-hidden="true">↗</span></h2><p>Switch two simulated inputs and practice teleprompter controls.</p></div></a></li><li data-demo><a class="demo-card" href="screenshot-library.html"><div class="card-copy"><h2>Screenshot library<span aria-hidden="true">↗</span></h2><p>Search OCR examples and recategorize saved captures.</p></div></a></li><li data-demo><a class="demo-card" href="session-recorder.html"><div class="card-copy"><h2>Session recorder<span aria-hidden="true">↗</span></h2><p>Run a simulated recording and mark moments for review.</p></div></a></li><li data-demo><a class="demo-card" href="dictation-workbench.html"><div class="card-copy"><h2>Dictation workbench<span aria-hidden="true">↗</span></h2><p>Apply vocabulary changes and format a sample transcript.</p></div></a></li><li data-demo><a class="demo-card" href="workout-scheduler.html"><div class="card-copy"><h2>Workout planner<span aria-hidden="true">↗</span></h2><p>Move workouts between days and track completed sessions.</p></div></a></li><li data-demo><a class="demo-card" href="display-layout.html"><div class="card-copy"><h2>Display layout<span aria-hidden="true">↗</span></h2><p>Simulate pairing a display and choose the content it shows.</p></div></a></li><li data-demo><a class="demo-card" href="reply-drafter.html"><div class="card-copy"><h2>Reply drafter<span aria-hidden="true">↗</span></h2><p>Choose a context and tone, then review and revise a reply.</p></div></a></li></ul></section>
 </main>
+<script>
+"use strict";
+const byId = (id) => document.getElementById(id);
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, character =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
+const integer = (value) => new Intl.NumberFormat("en-US").format(value);
+function setNotice(text, error = false) {
+  byId("notice").textContent = text;
+  byId("notice").classList.toggle("danger", error);
+}
+function exportCsv(filename, rows) {
+  const cell = (value) => {
+    let text = String(value);
+    if (/^[\s]*[+=@-]|^[\t\r\n]/.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"', '""') + '"';
+  };
+  const contents = rows.map(row => row.map(cell).join(",")).join("\r\n") + "\r\n";
+  const url = URL.createObjectURL(new Blob([contents], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 250);
+}
+
+const query = byId("lookup");
+query.oninput = () => {
+  const term = query.value.toLowerCase().trim();
+  let count = 0;
+  for (const group of document.querySelectorAll("[data-group]")) {
+    let hits = 0;
+    for (const item of group.querySelectorAll("[data-demo]")) {
+      item.hidden = !item.textContent.toLowerCase().includes(term);
+      if (!item.hidden) hits += 1;
+    }
+    group.hidden = hits === 0;
+    count += hits;
+  }
+  byId("count").textContent = count + (count === 1 ? " demo" : " demos");
+};
+</script>
 </body>
 </html>
