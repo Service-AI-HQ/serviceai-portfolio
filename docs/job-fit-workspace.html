@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="job-fit-workspace.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Research and agents <span>· Sample data</span></p><h1>Job fit workspace</h1><p>Tune ranking weights, shortlist results, and draft an application outline.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Job fit workspace</h1><p>Rank a sample or pasted job description against skills you provide.</p></header><div id="tool"></div><p class="native-link"><a href="https://www.serviceaihq.com/work/sloan/">Sloan Recruit · Product overview ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,18 +243,53 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- const jobs=[["Product operations coordinator",91,53,88],["Support tooling specialist",71,96,69],["Technical program associate",74,85,93],["Digital operations lead",88,62,78]];
- const focus=select(["Balanced","Operations","Technical"]), ranked=node("div"), draft=node("div"), shortlist=new Set();let chosen="";
- const weight={Balanced:[.4,.35,.25],Operations:[.7,.15,.15],Technical:[.15,.7,.15]};
- function render(){
-  clear(ranked);
-  const scoring=jobs.map(([name,...values])=>[name,Math.round(values.reduce((sum,value,i)=>sum+value*weight[focus.value][i],0))]).sort((a,b)=>b[1]-a[1]);
-  for(const [name,score] of scoring)ranked.append(record(name,score+"% sample fit",actions(button(shortlist.has(name)?"Unshortlist":"Shortlist",()=>{if(shortlist.has(name))shortlist.delete(name);else shortlist.add(name);render();}),button("Prepare outline for "+name,()=>{chosen=name;render();}))));
-  clear(draft).append(pill(shortlist.size+" shortlisted"));
-  if(chosen)draft.append(output(chosen,"Opening: connect your experience to the role.\nEvidence: add one accurate project example and one outcome.\nClosing: state your interest and availability."));
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
  }
- work(panel("Ranked roles",field("Ranking emphasis",focus),ranked),panel("Review and shortlist",draft));onChange(render,focus);
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
+{
+ const skills=textarea("project planning, stakeholder communication, SQL, process mapping"), job=textarea("The operations analyst coordinates stakeholder communication, supports project planning, and uses SQL for reporting."), title=input("Operations analyst"), result=node("div"), draft=textarea("");
+ function calculate(){
+  const words=[...new Set(skills.value.toLowerCase().split(/[,\n]+/).map(s=>s.trim()).filter(Boolean))].slice(0,35), text=job.value.toLowerCase();
+  const inJob=words.filter(skill=>text.includes(skill));const missing=words.filter(skill=>!inJob.includes(skill));
+  clear(result).append(output((words.length?Math.round(inJob.length/words.length*100):0)+"% keyword overlap",inJob.length+" of "+words.length+" supplied skills appear in this description."),record("Matched",inJob.join(", ")||"No matches"),record("Other supplied skills",missing.join(", ")||"None"));
+  draft.value="Role: "+title.value+"\nRelevant experience to substantiate: "+(inJob.join(", ")||"[Add relevant skills]")+"\nEvidence: [Add a true accomplishment]\nQuestion for employer: [Add one role-specific question]";
+ }
+ work(panel("Local fit review",field("Job title",title),field("Your skills, separated by commas",skills),field("Job description",job),actions(button("Calculate keyword overlap",calculate,true)),node("p","This is a keyword comparison, not an application or job-board search.","soft")),panel("Fit and editable outline",result,field("Draft outline",draft),actions(button("Download outline",()=>saveText("application-outline.txt",draft.value)))));
+ calculate();
 }
 
 </script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Listing studio</title>
 <style>:root{color-scheme:light;--paper:#f3f5f7;--surface:#fff;--ink:#172534;--muted:#526074;--line:#dce2e9;--brand:#165f58;--tint:#e8f4f1;--green:#21705a;--danger:#9b3828;--warn:#845915;--shadow:0 5px 25px #1b34420b}
 *{box-sizing:border-box}
@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="listing-studio.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Commerce and websites <span>· Sample data</span></p><h1>Listing studio</h1><p>Turn sample product details into a listing and social caption.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Listing studio</h1><p>Use your own product photo and details to create exportable listing copy.</p></header><div id="tool"></div><p class="native-link"><a href="https://post.serviceaihq.com/">Post by ServiceAi · Product site ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,16 +243,53 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
+ }
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
 {
- const product=input("Linen travel pouch"), material=input("Natural linen"), condition=select(["New","Excellent","Good"]), price=input("24","number");price.min=0;
- const draft=node("div");let last="";
- const render=()=>{
+ const product=input("Linen travel pouch"), material=input("Natural linen"), condition=select(["New","Excellent","Good"]), price=input("24","number"), draft=textarea(""), picture=node("canvas");price.min=0;picture.width=900;picture.height=900;picture.className="wide-media";let photo;
+ function paint(){const ctx=picture.getContext("2d");ctx.fillStyle="#f1f4f6";ctx.fillRect(0,0,900,900);if(photo){const scale=Math.min(900/photo.width,900/photo.height);ctx.drawImage(photo,(900-photo.width*scale)/2,(900-photo.height*scale)/2,photo.width*scale,photo.height*scale);}}
+ const picker=imagePicker("Your product photo",img=>{photo=img;paint();setNotice("Photo loaded locally.");});
+ const build=()=>{
   const name=product.value.trim()||"Untitled item";
-  last=name+"\n"+(material.value.trim()||"Material to verify")+" · "+condition.value+" · "+money(Number(price.value)||0)+"\n\nSocial caption: Meet the "+name.toLowerCase()+". Available in the sample shop.";
-  clear(draft).append(output("Listing and caption",last),pill("Draft only"));
+  draft.value=name+"\n"+(material.value.trim()||"Material to verify")+" · "+condition.value+" · "+money(Number(price.value)||0)+"\n\nCaption: Meet the "+name.toLowerCase()+".";
  };
- work(panel("Product details",fields(field("Item name",product),field("Material",material),field("Condition",condition),field("Price",price)),actions(button("Preview listing",render,true))),panel("Draft preview",draft,actions(button("Download listing draft",()=>saveText("listing-draft.txt",last)))));
- render();
+ work(panel("Product editor",picker,fields(field("Product name",product),field("Material",material),field("Condition",condition),field("Price",price)),actions(button("Build listing draft",build,true)),field("Editable listing and caption",draft),actions(button("Download listing copy",()=>saveText("listing.txt",draft.value)))),panel("Square image preview",picture,actions(button("Download prepared image",()=>{if(!photo){setNotice("Load a product photo first.",true);return;}downloadUrl("listing-image.png",picture.toDataURL("image/png"));}))));
+ paint();build();
 }
 
 </script>

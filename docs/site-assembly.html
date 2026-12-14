@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="site-assembly.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Creative tools <span>· Sample data</span></p><h1>Site assembly</h1><p>Compose a landing page and preview it at two widths.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Site assembly</h1><p>Compose a landing page, preview responsive layouts, and download the HTML.</p></header><div id="tool"></div><p class="native-link"><a href="https://www.serviceaihq.com/services/business-software/site-builder/">ServiceAi Sites Builder · Product preview ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,18 +243,56 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- const brand=input("Harbor Workshop"), title=input("Custom work, done with care"), sections=["Services","Project gallery","Contact form"];
- const toggles=sections.map(()=>input("","checkbox"));toggles[0].checked=true;toggles[2].checked=true;
- const width=select(["Desktop","Mobile"]), preview=node("div");
- function site(){
-  const blocks=sections.filter((s,i)=>toggles[i].checked);
-  const hero=append(node("div","","mini-card"),node("p",brand.value,"eyebrow"),node("h2",title.value));
-  clear(preview);preview.style.maxWidth=width.value==="Mobile"?"340px":"100%";
-  preview.append(hero,...blocks.map(s=>record(s,{Services:"Describe the three services visitors ask about most.","Project gallery":"Show recent work with an outcome for each project.","Contact form":"Include one clear way to start an inquiry."}[s])));
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
  }
- work(panel("Page editor",fields(field("Site name",brand),field("Hero headline",title),field("Preview width",width)),...toggles.map((toggle,i)=>field(sections[i],toggle))),panel("Page preview",preview));
- watchText(site,brand,title);onChange(site,width,...toggles);
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
+{
+ const brand=input("Harbor Workshop"), title=input("Custom work, done with care"), line=textarea("Design and build support for independent studios."), accent=select([["#25493e","Green"],["#23426a","Blue"],["#60446c","Plum"]]), size=select(["Desktop","Mobile"]);
+ const sections=["Services","Project gallery","Contact information"], toggles=sections.map(()=>input("","checkbox"));toggles[0].checked=true;toggles[2].checked=true;
+ const descriptions=["Describe your services and each outcome.","Show recent work with a short summary for every project.","Tell a visitor how to reach your team."], preview=node("div");
+ const chosen=()=>sections.map((s,i)=>({s,d:descriptions[i],on:toggles[i].checked})).filter(x=>x.on);
+ function render(){
+  const hero=append(node("div","","mini-card"),node("p",brand.value,"eyebrow"),node("h2",title.value),node("p",line.value));hero.style.borderTop="4px solid "+accent.value;
+  clear(preview);preview.style.maxWidth=size.value==="Mobile"?"340px":"100%";preview.append(hero,...chosen().map(({s,d})=>record(s,d)));
+ }
+ function html(){const [n,t,l]=[brand.value,title.value,line.value].map(escapeHtml);
+ saveText("landing-page.html",'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+n+'</title><style>body{font:16px/1.55 system-ui;color:#202c39;max-width:960px;margin:55px auto;padding:0 20px}header{border-top:5px solid '+accent.value+';padding:20px 0}section{padding:15px 0;border-top:1px solid #ccd4df}</style><header><p>'+n+'</p><h1>'+t+'</h1><p>'+l+'</p></header>'+chosen().map(({s,d})=>"<section><h2>"+s+"</h2><p>"+d+"</p></section>").join("")+"</html>","text/html");}
+ work(panel("Page editor",fields(field("Site name",brand),field("Headline",title),field("Accent",accent),field("Preview width",size)),field("Introduction",line),...toggles.map((b,i)=>field(sections[i],b)),actions(button("Download landing page HTML",html,true))),panel("Preview",preview));
+ watchText(render,brand,title,line);onChange(render,accent,size,...toggles);
 }
 
 </script>

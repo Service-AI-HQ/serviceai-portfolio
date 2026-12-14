@@ -103,17 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html" aria-current="page">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="ai-visibility-audit.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Search intelligence <span>· Sample data</span></p><h1>AI visibility audit</h1><p>Review a simulated audit, verify evidence, and export the next steps.</p></header><div class="toolbar"><label>Sample site <select id="sample"><option value="studio">Neighborhood fitness studio</option><option value="trades">Home repair company</option><option value="retail">Specialty retailer</option></select></label><div class="actions"><button id="reset" class="btn">Reset evidence</button><button id="export" class="btn primary">Export findings</button></div></div>
-<div class="kpis"><div class="kpi"><span>Evidence score</span><strong id="score"></strong></div><div class="kpi"><span>Signals verified</span><strong id="signals"></strong></div><div class="kpi"><span>Priority gaps</span><strong id="priority"></strong></div></div>
-<div class="grid"><section class="panel"><div class="panel-head"><h2>Evidence review</h2><span class="pill">Simulated audit</span></div><p class="soft">Review each signal, then check it to see how the score and recommendations change.</p><div id="checklist"></div><p id="notice" class="notice" role="status"></p></section>
-<div class="stack"><section class="panel"><div class="panel-head"><h2>Score breakdown</h2></div><div class="bars" id="bars"></div></section><section class="panel"><div class="panel-head"><h2>Recommended next steps</h2></div><div id="recommendations"></div></section></div></div>
-
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>AI visibility audit</h1><p>Analyze pasted public HTML locally and review technical signals for discoverability.</p></header><div id="tool"></div><p class="native-link"><a href="https://audit.serviceaihq.com/">AI Visibility Audit · Live product ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -138,49 +134,182 @@ function exportCsv(filename, rows) {
   setTimeout(() => URL.revokeObjectURL(url), 250);
 }
 
-const signals=[
-  ["Discovery","Indexable key pages",15,"The crawler can retrieve the home and main service pages.","Check that priority pages return HTTP 200 and are indexable."],
-  ["Discovery","Current XML sitemap",10,"The sitemap lists only the preferred URLs for active pages.","Publish a sitemap of the preferred, indexable URLs."],
-  ["Discovery","Consistent canonical URLs",10,"Priority pages identify the URL they want search engines to index.","Fix conflicting canonical tags on key pages."],
-  ["Business identity","Consistent business details",15,"Business name and contact details agree across sampled pages.","Align public business name and contact details across the site."],
-  ["Business identity","Structured business data",15,"Machine-readable business details match the visible page.","Add accurate Organization or LocalBusiness structured data."],
-  ["Business identity","Clear service areas",10,"Service pages say where the business operates.","Add useful service-area information to relevant pages."],
-  ["Answer readiness","Direct service answers",10,"Pages answer common questions about the service in visible text.","Add direct answers to the questions buyers ask first."],
-  ["Answer readiness","Dated primary evidence",10,"Claims are supported by attributable examples or references.","Connect key claims to dated, attributable examples."],
-  ["Answer readiness","Clear page titles",5,"Sampled pages have distinct titles describing their content.","Give important pages distinct, descriptive titles."]
-];
-const presets={studio:[0,1,2,3,5,6,8],trades:[0,3,8],retail:[0,1,2,3,4,6,7,8]};
-let verified = new Set(presets.studio);
-const points=(type)=>signals.reduce((sum,[group,,weight],i)=>sum+((!type||group===type)&&verified.has(i)?weight:0),0);
-function display() {
-  byId("score").textContent=points()+"/100";
-  byId("signals").textContent=verified.size+"/"+signals.length;
-  const gaps=signals.map(([group,title,weight,evidence,action],i)=>({group,title,weight,action,i})).filter(r=>!verified.has(r.i)).sort((a,b)=>b.weight-a.weight);
-  byId("priority").textContent=gaps.filter(r=>r.weight>=15).length;
-  byId("recommendations").innerHTML=gaps.slice(0,4).map(({title,weight,action})=>'<div class="record"><strong>'+escapeHtml(action)+'</strong><p>'+escapeHtml(title)+' · '+weight+' points</p></div>').join("") || '<span class="pill good">All sample signals verified</span>';
-  byId("bars").innerHTML=[...new Set(signals.map(s=>s[0]))].map(group=>{
-    const value=points(group);
-    const max=signals.reduce((total,[name,,w])=>total+(name===group?w:0),0);
-    return '<div><div class="bar-label"><strong>'+group+'</strong><span>'+value+'/'+max+'</span></div><div class="bar" role="img" aria-label="'+group+' '+value+' out of '+max+'"><span style="width:'+(100*value/max)+'%;background:#26786b"></span></div></div>';
-  }).join("");
-}
-function render(){
-  byId("checklist").innerHTML=signals.map(([group,title,weight,evidence],i)=>'<label class="check"><input type="checkbox" data-id="'+i+'" '+(verified.has(i)?"checked":"")+'><span><strong>'+title+' <span class="pill">'+weight+' pts</span></strong><small>'+group+' · '+evidence+'</small></span></label>').join("");
-  display();
-}
-byId("checklist").onchange=event=>{
-  if(event.target.dataset.id===undefined)return;
-  const i=Number(event.target.dataset.id);
-  if(event.target.checked)verified.add(i);else verified.delete(i);
-  display();
+const node = (tag, content = "", cls = "") => {
+  const element = document.createElement(tag);
+  if (cls) element.className = cls;
+  if (content !== "") element.textContent = content;
+  return element;
 };
-function reset(){verified=new Set(presets[byId("sample").value]);render();setNotice("Sample evidence loaded.");}
-byId("sample").onchange=reset;
-byId("reset").onclick=reset;
-byId("export").onclick=()=>{
-  exportCsv("visibility-findings.csv",[["Group","Signal","Weight","Verified","Recommended action"],...signals.map(([group,title,weight,,action],i)=>[group,title,weight,verified.has(i)?"Yes":"No",verified.has(i)?"":action])]);setNotice("Findings exported.");
+function append(parent, ...children) { parent.append(...children); return parent; }
+function clear(parent) { parent.replaceChildren(); return parent; }
+function button(text, action, primary = false) {
+  const control = node("button", text, primary ? "btn primary" : "btn");
+  control.type = "button";
+  control.onclick = action;
+  return control;
+}
+function field(label, control) { return append(node("label", "", "field"), label, control); }
+function input(value = "", type = "text") {
+  const item = node("input");
+  item.type = type; item.value = value;
+  if (type === "text" || type === "search") item.maxLength = 200;
+  return item;
+}
+function textarea(value) {
+  const item = node("textarea");
+  item.value = value; item.maxLength = 2000; item.rows = 4;
+  return item;
+}
+function select(values) {
+  const item = node("select");
+  for (const [value, label] of values.map(v => Array.isArray(v) ? v : [v, v])) {
+    const option = node("option", label);
+    option.value = value;
+    item.append(option);
+  }
+  return item;
+}
+function fields(...controls) { return append(node("div", "", "fields"), ...controls); }
+function actions(...controls) { return append(node("div", "", "actions"), ...controls); }
+function record(title, body, action) {
+  const row = node("div", "", "record");
+  row.append(node("strong", title), node("p", body));
+  if (action) row.append(action);
+  return row;
+}
+function pill(label, kind = "") { return node("span", label, "pill " + kind); }
+function heading(title) { return node("h3", title); }
+function output(title, body, kind = "result") {
+  return append(node("div", "", kind), heading(title), node("p", body));
+}
+function panel(title, ...children) {
+  return append(node("section", "", "panel"), append(node("div", "", "panel-head"), node("h2", title)), ...children);
+}
+function work(left, right) {
+  const notice = node("p", "", "notice");
+  notice.id = "notice"; notice.setAttribute("role", "status");
+  byId("tool").append(append(node("div", "", "grid"), left, right), notice);
+}
+function onChange(fn, ...controls) {
+  controls.forEach(control => control.addEventListener(control.type === "search" || control.tagName === "TEXTAREA" || control.type === "text" ? "input" : "change", fn));
+  fn();
+}
+function watchText(fn, ...controls) {
+  controls.forEach(control => control.addEventListener("input", fn));
+  fn();
+}
+function saveText(filename, content, mime = "text/plain") {
+  const url = URL.createObjectURL(new Blob([content], {type:mime+";charset=utf-8"}));
+  const link = node("a");
+  link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 250);
+}
+function money(value) {return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(value);}
+function listTable(headings, rows) {
+  const table = node("table"), top = node("thead"), body = node("tbody");
+  top.append(append(node("tr"), ...headings.map(h => node("th", h))));
+  rows.forEach(row => body.append(append(node("tr"), ...row.map(cell=>typeof cell === "object" ? append(node("td"), cell) : node("td",cell)))));
+  return append(node("div","","table-wrap"), append(table, top, body));
+}
+function appointment({title, offers, staff, mode}) {
+  const service=select(Object.entries(offers).map(([n,[duration,price]])=>[n,n+" · "+duration+" min"+(price?" · "+money(price):"")]));
+  const provider=select(staff), date=select(["Monday","Tuesday","Wednesday"]), time=select(["09:00","10:00","11:00","13:00","14:00","15:00"]);
+  const initial=mode==="admin"?[{id:1,kind:Object.keys(offers)[0],staff:staff[0],day:"Monday",at:"10:00"}]:[];
+  let appointments=[...initial], editing=null, id=1;
+  const schedule=node("div","","stack"), availability=node("p","","soft");
+  const reserve=button("Reserve sample slot",()=>{
+    if(appointments.some(a=>a.staff===provider.value&&a.day===date.value&&a.at===time.value&&a.id!==editing)){setNotice("That slot is no longer available.",true);return;}
+    const details={id:editing??++id,kind:service.value,staff:provider.value,day:date.value,at:time.value};
+    const wasEdit=editing!==null;
+    appointments=wasEdit?appointments.map(a=>a.id===editing?details:a):appointments.concat(details);
+    editing=null;reserve.textContent="Reserve sample slot";render();
+    setNotice(wasEdit?"Appointment rescheduled.":"Sample appointment reserved.");
+  },true);
+  function render(){
+    const blocked=appointments.filter(a=>a.staff===provider.value&&a.day===date.value&&a.id!==editing);
+    [...time.options].forEach(option=>{option.disabled=blocked.some(a=>a.at===option.value);});
+    if(time.selectedOptions[0]?.disabled)time.value=[...time.options].find(option=>!option.disabled)?.value??"";
+    reserve.disabled=!time.value;
+    availability.textContent=(time.options.length-blocked.length)+" slots available for "+provider.value+" on "+date.value+".";
+    clear(schedule);
+    if(!appointments.length)schedule.append(node("p","No appointments reserved.","soft"));
+    appointments.forEach(a=>schedule.append(record(a.kind,a.day+" at "+a.at+" · "+a.staff,actions(
+      button("Reschedule",()=>{editing=a.id;service.value=a.kind;provider.value=a.staff;date.value=a.day;time.value=a.at;reserve.textContent="Save new time";render();setNotice("Choose a new slot.");}),
+      button("Cancel slot",()=>{appointments=appointments.filter(item=>item.id!==a.id);if(editing===a.id){editing=null;reserve.textContent="Reserve sample slot";}render();setNotice("Sample slot released.");})
+    ))));
+  }
+  work(panel(title,fields(field("Service",service),field("Provider",provider),field("Day",date),field("Time",time)),availability,actions(reserve)),
+    panel("Schedule",schedule));
+  onChange(render,service,provider,date);
+}
+
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
 };
-render();
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
+ }
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
+{
+ const sample='<!doctype html><html lang="en"><head><title>Harbor Workshop | Custom furniture</title><meta name="description" content="Custom furniture in the Harbor district."><meta name="viewport" content="width=device-width"></head><body><h1>Custom furniture</h1><p>We build tables and cabinets.</p><img src="sample.jpg"><a href="/contact">Contact</a></body></html>';
+ const source=textarea(sample);source.maxLength=100000;
+ const result=node("div"), findings=node("div");let report=[];
+ function analyze(){
+  const raw=source.value.trim();
+  if(!raw){setNotice("Paste a public page’s HTML or load the example.",true);return;}
+  // Parse JSON-LD and metadata as inert text. The iframe and all network loads are disabled by this page’s CSP.
+  const doc=new DOMParser().parseFromString(raw,"text/html"), q=s=>doc.querySelector(s);
+  const has=s=>Boolean(q(s)?.getAttribute("content")?.trim());
+  const headers=doc.querySelectorAll("h1").length, imgs=[...doc.images], missing=imgs.filter(i=>!i.hasAttribute("alt")).length;
+  const jsonld=[...doc.querySelectorAll('script[type="application/ld+json"]')];
+  const valid=jsonld.some(el=>{try{const j=JSON.parse(el.textContent);return Boolean(j&&typeof j==="object");}catch{return false;}});
+  report=[
+   ["Page title",15,Boolean(doc.title.trim()),"Write a distinct title that identifies the page."],
+   ["Meta description",10,has('meta[name="description" i]'),"Describe the page in a meta description."],
+   ["Canonical URL",15,Boolean(q('link[rel="canonical" i]')?.getAttribute("href")?.trim()),"Add the preferred URL as a canonical."],
+   ["Indexing allowed",15,!/\bnoindex\b/i.test(q('meta[name="robots" i]')?.getAttribute("content")||""),"Review whether this page should be indexed."],
+   ["Primary heading",15,headers===1,"Give the page one clear primary heading."],
+   ["Image text alternatives",10,missing===0,"Review "+missing+" image(s) missing an alt attribute."],
+   ["Structured data",15,valid,"Add valid structured data where it describes the visible content."],
+   ["Mobile viewport",5,has('meta[name="viewport" i]'),"Set the viewport for responsive layouts."]
+  ];
+  const score=report.reduce((sum,[,w,pass])=>sum+(pass?w:0),0);
+  clear(result).append(output(score+"/100 technical score",report.filter(r=>r[2]).length+" of "+report.length+" checks passed."));
+  clear(findings).append(listTable(["Signal","Result","Next step"],report.map(([name,,pass,n])=>[name,pill(pass?"Pass":"Review",pass?"good":"alert"),pass?"—":n])));
+  setNotice("HTML analyzed locally. This tool does not crawl a site or measure AI rankings.");
+ }
+ work(panel("HTML to inspect",field("Paste public page HTML",source),actions(button("Analyze HTML",analyze,true),button("Load example",()=>{source.value=sample;analyze();}),button("Export findings",()=>exportCsv("html-audit.csv",[["Check","Points","Passed","Next step"],...report])))),panel("Technical audit",result,findings));analyze();
+}
 
 </script>
 </body>

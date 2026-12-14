@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="digital-card.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Native app previews <span>· Sample data</span></p><h1>Digital contact card</h1><p>Edit a digital profile and simulate its NFC route.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Digital contact card</h1><p>Build a contact card and download a vCard or a self-contained profile.</p></header><div id="tool"></div><p class="native-link"><a href="https://www.serviceaihq.com/company/family/tap/">ServiceAi Tap · Product page ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,19 +243,55 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
+ }
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
 {
- const name=input("Taylor Morgan"), role=input("Creative operations"), org=input("Harbor Workshop"), mail=input("hello@example.com","email"), target=select(["Digital profile","Contact card","Booking preview"]);
- const card=node("div","","mini-card"), state=node("div");
- function render(){clear(card).append(node("h3",name.value||"Your name"),node("p",role.value+" · "+org.value),node("p",mail.value));}
- const tap=button("Simulate an NFC tap",()=>{
-  clear(state).append(output("Tap routed",target.value==="Booking preview"?"A booking preview would open for "+(name.value||"this contact")+".":target.value==="Contact card"?"The contact card is ready to download.":"The current digital profile opens on the visitor’s device."));
-  if(target.value==="Contact card")state.append(button("Download sample contact",()=>{
-   const v=value=>value.replaceAll("\\","\\\\").replace(/[\r\n]/g," ").replaceAll(";","\\;").replaceAll(",","\\,");
-   saveText("contact.vcf","BEGIN:VCARD\r\nVERSION:3.0\r\nFN:"+v(name.value)+"\r\nORG:"+v(org.value)+"\r\nTITLE:"+v(role.value)+"\r\nEMAIL:"+v(mail.value)+"\r\nEND:VCARD\r\n","text/vcard");
-  }));
- },true);
- work(panel("Contact profile",fields(field("Name",name),field("Role",role),field("Organization",org),field("Email",mail),field("Tap destination",target)),actions(tap)),panel("Visitor preview",card,state));
- watchText(render,name,role,org,mail);
+ const name=input("Taylor Morgan"), role=input("Studio director"), org=input("Harbor Workshop"), mail=input("hello@example.com","email"), phone=input("","tel"), accent=select([["#226764","Teal"],["#30477a","Blue"],["#6e497d","Plum"]]), target=select(["Digital profile","Contact card","Booking preview"]);
+ const card=node("div","","mini-card"), result=node("div");
+ const values=()=>[name.value.trim(),role.value.trim(),org.value.trim(),mail.value.trim(),phone.value.trim()];
+ const cleanVcard=s=>s.replace(/\r?\n/g," ").replaceAll("\\","\\\\").replaceAll(";","\\;").replaceAll(",","\\,");
+ function render(){const [n,r,o,m,p]=values();clear(card).append(heading(n||"Your name"),node("p",[r,o].filter(Boolean).join(" · ")),node("p",m),node("p",p));card.style.borderLeft="5px solid "+accent.value;}
+ const vcf=()=>{const [n,r,o,m,p]=values().map(cleanVcard);saveText("contact.vcf",["BEGIN:VCARD","VERSION:3.0","FN:"+n,"ORG:"+o,"TITLE:"+r,"EMAIL:"+m,"TEL:"+p,"END:VCARD",""].join("\r\n"),"text/vcard");};
+ const html=()=>{const [n,r,o,m,p]=values().map(escapeHtml);
+ saveText("contact-profile.html",'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+n+'</title><main style="max-width:36rem;margin:5rem auto;padding:2rem;font:17px system-ui;border-left:5px solid '+accent.value+'"><h1>'+n+'</h1><p>'+r+' · '+o+'</p><p>'+m+'</p><p>'+p+'</p></main></html>',"text/html");};
+ const tap=button("Preview tap destination",()=>{clear(result).append(output(target.value,target.value==="Booking preview"?"In a live installation this route would open your booking page.":target.value==="Contact card"?"The downloadable contact is ready.":"The current preview is what a visitor sees."));},true);
+ work(panel("Digital profile",fields(field("Name",name),field("Role",role),field("Organization",org),field("Email",mail),field("Phone",phone),field("Accent",accent),field("Tap destination",target)),actions(tap)),panel("Visitor preview",card,result,actions(button("Download vCard",vcf),button("Download profile HTML",html))));
+ watchText(render,name,role,org,mail,phone);onChange(render,accent);
 }
 
 </script>

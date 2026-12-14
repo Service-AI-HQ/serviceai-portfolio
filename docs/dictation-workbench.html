@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="dictation-workbench.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Native app previews <span>· Sample data</span></p><h1>Dictation workbench</h1><p>Apply vocabulary changes and format a sample transcript.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Dictation workbench</h1><p>Clean up a transcript using a reusable vocabulary and export the result.</p></header><div id="tool"></div><p class="native-link"><a href="https://www.serviceaihq.com/services/apps/penfire-mac/">Penfire · Product page ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,19 +243,60 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
+ }
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
 {
- const raw=textarea("meeting with tayler comma share the demo link period new line prepare review notes");
- const from=input("tayler"), to=input("Taylor"), mode=select(["Clean paragraph","Action note","Verbatim"]), formatted=node("div");let last="";
- const render=()=>{
-  let text=raw.value.trim();
+ const raw=textarea("meeting with tayler comma share the demo link period new line prepare review notes"), replacements=textarea(localStore.get("dictation-rules","tayler → Taylor")), mode=select(["Clean paragraph","Action bullets","Verbatim"]);
+ const formatted=textarea("");let last="";
+ function render(){
+  let value=raw.value.trim();
   if(mode.value!=="Verbatim"){
-   if(from.value)text=text.split(from.value).join(to.value);
-   text=text.replace(/\s+new line\s+/gi,"\n").replace(/\s+comma\b/gi,",").replace(/\s+period\b/gi,".").replace(/(^|[.!?]\s+|\n)\p{L}/gu,s=>s.toUpperCase());
-   if(mode.value==="Action note")text=text.split(/[.\n]+/).map(line=>line.trim()).filter(Boolean).map(s=>"• "+s).join("\n");
+   for(const row of replacements.value.split("\n")){
+    const [from,to]=row.split("→").map(v=>v.trim());
+    if(from&&to)value=value.split(from).join(to);
+   }
+   value=value.replace(/\s+new line\s+/gi,"\n").replace(/\s+comma\b/gi,",").replace(/\s+period\b/gi,".").replace(/(^|[.!?]\s+|\n)\p{L}/gu,s=>s.toUpperCase());
+   if(mode.value==="Action bullets")value=value.split(/[.\n]+/).map(s=>s.trim()).filter(Boolean).map(s=>"• "+s).join("\n");
   }
-  last=text;clear(formatted).append(output("Transcript preview",text||"Enter a sample phrase."));
- };
- work(panel("Sample dictation",field("Recognized text",raw),fields(field("Replace phrase",from),field("With",to),field("Output format",mode)),actions(button("Apply formatting",render,true))),panel("Processed text",formatted,actions(button("Download transcript",()=>saveText("transcript.txt",last)))));
+  last=value;formatted.value=value;
+ }
+ work(panel("Transcript and vocabulary",field("Paste transcript",raw),field("Vocabulary rules, one phrase → replacement per line",replacements),field("Output style",mode),actions(button("Format transcript",render,true),button("Save vocabulary on this device",()=>{localStore.set("dictation-rules",replacements.value);setNotice("Vocabulary saved locally.");}))),
+ panel("Editable output",field("Processed text",formatted),actions(button("Download edited transcript",()=>saveText("transcript.txt",formatted.value)),button("Restore generated output",()=>{formatted.value=last;}))));
  render();
 }
 

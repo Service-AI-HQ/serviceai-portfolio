@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="property-research.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Research and agents <span>· Sample data</span></p><h1>Property research</h1><p>Find fictional records and compare the evidence trail.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Property research</h1><p>Query a sample or imported record list and review linked evidence fields.</p></header><div id="tool"></div><p class="native-link"><a href="https://tractline.us/">Tractline · Product site ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,26 +243,55 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- const properties=[
-  ["118 Cedar Court","Maple County","Transfer","PX-104","Jun 4","Verified deed index","Recorded transfer; owner names omitted.",3],
-  ["72 Willow Lane","Harbor County","Lien","PX-223","Jun 2","Recorder document summary","Lien record for manual review.",2],
-  ["46 Birch Avenue","Maple County","Foreclosure","PX-187","May 28","Public notice index","Notice and related reference documents.",4],
-  ["9 Orchard Way","Harbor County","Transfer","PX-243","May 22","Verified deed index","Recent transfer and prior parcel links.",2],
-  ["215 Pine Terrace","Maple County","Lien","PX-310","May 19","Recorder document summary","Evidence chain includes two index entries.",2]
- ];
- const query=input("","search"), county=select(["Any county","Maple County","Harbor County"]), type=select(["Any record","Transfer","Lien","Foreclosure"]);
- const results=node("div"), details=node("div");let chosen=properties[0];
- function render(){
-  const q=query.value.toLowerCase().trim(), candidates=properties.filter(row=>(county.value==="Any county"||row[1]===county.value)&&(type.value==="Any record"||row[2]===type.value)&&row.join(" ").toLowerCase().includes(q));
-  if(!candidates.includes(chosen))chosen=candidates[0];
-  clear(results).append(node("p",candidates.length+" matching sample records","filter-count"));
-  candidates.forEach(row=>results.append(record(row[0],row[1]+" · "+row[2],button("Inspect "+row[3],()=>{chosen=row;render();}))));
-  clear(details);
-  if(chosen)details.append(output(chosen[0],chosen[3]+" · "+chosen[2]),record(chosen[5],chosen[4]+" · "+chosen[6]),pill(chosen[7]+" source references"));
-  else details.append(node("p","No records match these filters.","soft"));
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
  }
- work(panel("Search public-record scenarios",fields(field("Search records",query),field("County",county),field("Record type",type)),results),panel("Evidence trail",details));onChange(render,query,county,type);
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
+{
+ let data=[["PX-104","Maple County","Transfer","2027-05-12","Sample deed index"],["PX-223","Harbor County","Lien","2027-05-14","Sample recorder summary"],["PX-187","Maple County","Foreclosure","2027-05-07","Sample notice index"],["PX-243","Harbor County","Transfer","2027-05-01","Sample transfer ledger"]];
+ const query=input("","search"), type=select(["Any","Transfer","Lien","Foreclosure"]), outputRows=node("div"), detail=node("div"); let hits=[];
+ function render(){
+  hits=data.filter(row=>row.join(" ").toLowerCase().includes(query.value.trim().toLowerCase())&&(type.value==="Any"||row[2].toLowerCase()===type.value.toLowerCase()));
+  clear(outputRows).append(node("p",hits.length+" records","filter-count"),listTable(["Parcel","County","Type","Date",""],hits.map(r=>[...r.slice(0,4),button("Inspect "+r[0],()=>clear(detail).append(output(r[0],r[1]+" · "+r[2]),record("Evidence",r[4]||"No source note supplied.")))])));
+ }
+ const load=fileField("Import CSV (Parcel, County, Type, Date, Source)",".csv,text/csv",async file=>{
+  try{if(file.size>1e6)throw Error("Choose a CSV under 1 MB.");let rows=csvRows(await file.text());if(/^parcel/i.test(rows[0]?.[0]||""))rows=rows.slice(1);const next=rows.slice(0,500).filter(r=>r[0]).map(r=>Array.from({length:5},(_,i)=>(r[i]||"").slice(0,140)));if(!next.length)throw Error("No parcel rows found.");data=next;clear(detail);render();setNotice("Loaded "+data.length+" rows for this session.");}catch(e){setNotice(e.message,true);}
+ });
+ work(panel("Search local property records",fields(field("Search parcels",query),field("Record type",type)),outputRows),panel("Evidence and imports",detail,load,actions(button("Export matching rows",()=>exportCsv("property-matches.csv",[["Parcel","County","Type","Date","Source"],...hits]),true))));
+ onChange(render,query,type);
 }
 
 </script>

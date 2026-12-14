@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="reply-drafter.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Native app previews <span>· Sample data</span></p><h1>Reply drafter</h1><p>Choose a context and tone, then review and revise a reply.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Reply drafter</h1><p>Draft and edit local reply options from your own message and notes.</p></header><div id="tool"></div><p class="native-link"><a href="https://www.serviceaihq.com/cadence-reply/">Cadence Reply · Product page ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,21 +243,56 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
+ }
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
 {
- const context=select(["Reschedule a meeting","Acknowledge a request","Follow up after a demo"]), tone=select(["Friendly","Direct","Formal"]);
- const detail=input("Thursday at 2 pm"), reply=textarea("");
- const openers={Friendly:"Hi! Thanks for the note.",Direct:"Thanks for the update.",Formal:"Thank you for reaching out."};
- const render=()=>{
-  const value=detail.value.trim()||"[add one detail]";
-  const body={
-   "Reschedule a meeting":"Could we move the meeting to "+value+"? Let me know if that works.",
-   "Acknowledge a request":"I’ve received your request. My next step is "+value+". I’ll follow up once I have an update.",
-   "Follow up after a demo":"Thanks for trying the demo. The next step we discussed was "+value+". Let me know if you’d like to walk through it together."
-  }[context.value];
-  reply.value=openers[tone.value]+" "+body;
-  setNotice("Draft prepared. Edit it before exporting.");
- };
- work(panel("Reply context",fields(field("Scenario",context),field("Tone",tone)),field("Detail to include",detail),actions(button("Draft sample reply",render,true))),panel("Review reply",field("Editable draft",reply),actions(button("Download draft",()=>saveText("reply-draft.txt",reply.value)),pill("Nothing is sent"))));
+ const received=textarea("Can we move tomorrow’s meeting?"), detail=input("Thursday at 2 pm"), scenario=select(["Reschedule","Acknowledge","Follow up"]), tone=select(["Friendly","Brief","Formal"]), drafts=node("div"), editor=textarea("");
+ const state=node("p","","soft");
+ function generate(){
+  const value=detail.value.trim()||"[add your detail]";
+  const base={Reschedule:["Could we move it to "+value+"?","I can do "+value+". Does that work?","May we reschedule for "+value+"?"],Acknowledge:["Thanks for sending this. I’ll handle "+value+".","Got it. Next step: "+value+".","I’ve received this and will proceed with "+value+"."],"Follow up":["Quick follow-up about "+value+". Happy to talk through it.","Checking in on "+value+".","I’m following up regarding "+value+"."]}[scenario.value];
+  const order={Friendly:[0,1,2],Brief:[1,0,2],Formal:[2,0,1]}[tone.value];
+  clear(drafts);order.forEach((i,n)=>drafts.append(record("Option "+(n+1),base[i],button("Edit option "+(n+1),()=>{editor.value=base[i];editor.focus();}))));
+  state.textContent=received.value.trim()?"Context retained locally. Options are template-based.":"Add a received message for your own reference.";
+ }
+ work(panel("Reply context",field("Received message",received),fields(field("Scenario",scenario),field("Tone",tone),field("Detail to include",detail)),actions(button("Draft three replies",generate,true)),state,drafts),
+  panel("Review and edit",field("Editable reply",editor),actions(button("Download reply",()=>saveText("reply.txt",editor.value)),pill("Nothing is sent"))));
+ generate();
 }
 
 </script>

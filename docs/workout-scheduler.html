@@ -114,6 +114,7 @@ input[type=checkbox]{accent-color:var(--brand)}
 <div class="grid"><section class="panel"><div class="panel-head"><h2>Weekly plan</h2><span class="soft">Select a day</span></div><div class="week" id="calendar"></div><div id="sessions"></div><p id="notice" class="notice" role="status"></p></section>
 <aside class="panel"><div class="panel-head"><h2>Session details</h2><span id="session-status"></span></div><div id="session-detail"></div></aside></div>
 
+<p class="native-link"><a href="https://www.serviceaihq.com/company/family/body-ops/">Body Ops · Product page ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -152,12 +153,14 @@ const weeks={
 const names={planned:"Scheduled",done:"Completed",skipped:"Skipped"};
 let sessions=[], selectedDay=0, selected=null;
 const label=day=>days[day]+" "+(weeks[byId("week-select").value].start+day);
-function loadWeek(){
+function loadWeek(reset=false){
   const week=weeks[byId("week-select").value];
-  sessions=week.sessions.map(([day,name,status],id)=>({id,day,name,status}));
+  const initial=week.sessions.map(([day,name,status],id)=>({id,day,name,status}));
+  try{sessions=reset?initial:JSON.parse(localStorage.getItem("sample-workout-"+byId("week-select").value))||initial;}catch{sessions=initial;}
   selectedDay=0;selected=sessions[0]?.id??null;render();
 }
 function render(){
+  try{localStorage.setItem("sample-workout-"+byId("week-select").value,JSON.stringify(sessions));}catch{}
   byId("planned").textContent=sessions.filter(s=>s.status!=="skipped").length;
   byId("done").textContent=sessions.filter(s=>s.status==="done").length;
   byId("remaining").textContent=sessions.filter(s=>s.status==="planned").length;
@@ -195,7 +198,7 @@ byId("session-detail").onsubmit=event=>{
   selectedDay=day;render();setNotice(item.name+" moved to "+label(day)+".");byId("session-detail").querySelector("select").focus();
 };
 byId("week-select").onchange=()=>{loadWeek();setNotice("Sample week loaded.");};
-byId("reset").onclick=()=>{loadWeek();setNotice("Sample week reset.");};
+byId("reset").onclick=()=>{loadWeek(true);setNotice("Sample week reset.");};
 byId("export").onclick=()=>{exportCsv("weekly-plan.csv",[["Day","Workout","Status"],...sessions.map(s=>[label(s.day),s.name,names[s.status]])]);setNotice("Plan exported.");};
 loadWeek();
 

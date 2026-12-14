@@ -35,6 +35,25 @@
 | Sidescreen | [Display layout](https://service-ai-hq.github.io/serviceai-portfolio/display-layout.html) | Simulate pairing a display and choose the content it shows. |
 | Cadence Reply | [Reply drafter](https://service-ai-hq.github.io/serviceai-portfolio/reply-drafter.html) | Choose a context and tone, then review and revise a reply. |
 
-Native downloads: [Kapture Fun](https://apps.apple.com/us/app/kapture-fun/id6789932921) and [Team Recorder](https://apps.apple.com/us/app/team-recorder/id6815457327).
+## Public product links
 
-[Back to the portfolio](../README.md)
+[Open the public app and tool showcase](https://service-ai-hq.github.io/serviceai-portfolio/products.html). Each browser demo is a standalone example; native and hosted products may offer additional features.
+
+- [Kapture Fun](https://apps.apple.com/us/app/kapture-fun/id6789932921) (App Store) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/screenshot-library.html)
+- [Team Recorder](https://apps.apple.com/us/app/team-recorder/id6815457327) (App Store) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/session-recorder.html)
+- [ServiceAi Tap](https://www.serviceaihq.com/company/family/tap/) (Product page) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/digital-card.html)
+- [DualCam Ember](https://dualcam.stream/) (Product site) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/camera-switcher.html)
+- [Penfire](https://www.serviceaihq.com/services/apps/penfire-mac/) (Product page) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/dictation-workbench.html)
+- [Sidescreen](https://www.serviceaihq.com/services/apps/sidescreen/) (Product page) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/display-layout.html)
+- [Cadence Reply](https://www.serviceaihq.com/cadence-reply/) (Product page) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/reply-drafter.html)
+- [Body Ops](https://www.serviceaihq.com/company/family/body-ops/) (Product page) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/workout-scheduler.html)
+- [ServiceAi Sites Builder](https://www.serviceaihq.com/services/business-software/site-builder/) (Product preview) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/site-assembly.html)
+- [Signature Generator](https://signature.serviceaihq.com/) (Live product) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/signature-studio.html)
+- [Vidcraft](https://vidcraft-gamma.vercel.app/) (Public preview) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/shot-planner.html)
+- [AI Visibility Audit](https://audit.serviceaihq.com/) (Live product) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/ai-visibility-audit.html)
+- [Sloan Recruit](https://www.serviceaihq.com/work/sloan/) (Product overview) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/job-fit-workspace.html)
+- [SmallBizCo](https://smallbizco.org/) (Product site) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/community-directory.html)
+- [Tractline](https://tractline.us/) (Product site) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/property-research.html)
+- [Post by ServiceAi](https://post.serviceaihq.com/) (Product site) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/listing-studio.html)
+- [Dermalins](https://www.serviceaihq.com/work/dermalins/) (Public sample overview) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/consultation-review.html)
+- [Mockup Studio](https://www.serviceaihq.com/services/apps/mockup-studio/) (Product page) · [Browser demo](https://service-ai-hq.github.io/serviceai-portfolio/mockup-studio.html)

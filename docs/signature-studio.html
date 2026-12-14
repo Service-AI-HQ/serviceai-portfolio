@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="signature-studio.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Creative tools <span>· Sample data</span></p><h1>Signature studio</h1><p>Edit and export a clean HTML email signature.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Signature studio</h1><p>Create a real email signature and download or copy the HTML.</p></header><div id="tool"></div><p class="native-link"><a href="https://signature.serviceaihq.com/">Signature Generator · Live product ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,6 +243,43 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
+ }
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
 {
  const name=input("Taylor Morgan"), role=input("Studio Director"), company=input("Harbor Workshop"), email=input("hello@example.com","email"), accent=select([["teal","Teal"],["navy","Navy"],["plum","Plum"]]), preview=node("div");let markup="";
  const colors={teal:"#145f59",navy:"#22476c",plum:"#684c72"};
@@ -254,7 +291,7 @@ function appointment({title, offers, staff, mode}) {
   clear(preview).append(card);
   markup='<div style="font:14px Arial,sans-serif;border-left:4px solid '+color+';padding:8px 12px"><strong>'+escapeHtml(name.value)+'</strong><br>'+escapeHtml(role.value)+' · '+escapeHtml(company.value)+(address?'<br><a href="mailto:'+escapeHtml(address)+'">'+escapeHtml(address)+'</a>':'')+'</div>';
  }
- work(panel("Signature editor",fields(field("Name",name),field("Role",role),field("Company",company),field("Email address",email),field("Accent color",accent))),panel("Email preview",preview,actions(button("Download signature HTML",()=>saveText("email-signature.html",markup,"text/html"),true))));
+ work(panel("Signature editor",fields(field("Name",name),field("Role",role),field("Company",company),field("Email address",email),field("Accent color",accent))),panel("Email preview",preview,actions(button("Download signature HTML",()=>saveText("email-signature.html",markup,"text/html"),true),button("Copy HTML source",async()=>{try{await navigator.clipboard.writeText(markup);setNotice("HTML source copied.");}catch{setNotice("Clipboard unavailable; use the HTML download.",true);}}))));
  watchText(render,name,role,company,email);onChange(render,accent);
 }
 

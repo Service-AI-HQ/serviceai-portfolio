@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Shot planner</title>
 <style>:root{color-scheme:light;--paper:#f3f5f7;--surface:#fff;--ink:#172534;--muted:#526074;--line:#dce2e9;--brand:#165f58;--tint:#e8f4f1;--green:#21705a;--danger:#9b3828;--warn:#845915;--shadow:0 5px 25px #1b34420b}
 *{box-sizing:border-box}
@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="shot-planner.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Creative tools <span>· Sample data</span></p><h1>Shot planner</h1><p>Adjust shot timing and export a production plan.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Shot planner</h1><p>Review a local video, mark shot boundaries, and export a cut list.</p></header><div id="tool"></div><p class="native-link"><a href="https://vidcraft-gamma.vercel.app/">Vidcraft · Public preview ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,18 +243,60 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- const shots=[["Establishing","Locked wide",4,"Cut"],["Product detail","Slow push",3,"Match cut"],["Hands at work","Handheld",5,"Cut"],["End card","Locked frame",3,"Fade"]];
- const picked=select(shots.map((r,i)=>[String(i), r[0]])), duration=input("4","number"), transition=select(["Cut","Match cut","Fade"]), timeline=node("div");
- duration.min=1;duration.max=30;
- function render(){
-  clear(timeline);let t=0;
-  timeline.append(listTable(["Shot","Camera","Start","Length","Transition"],shots.map(([title,move,seconds,ending])=>{const r=[title,move,t+"s",seconds+"s",ending];t+=seconds;return r;})),output("Runtime",t+" seconds"));
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
  }
- function selectShot(){const current=shots[Number(picked.value)];duration.value=current[2];transition.value=current[3];}
- const apply=button("Apply shot edit",()=>{const seconds=Number(duration.value);if(!Number.isInteger(seconds)||seconds<1||seconds>30){setNotice("Choose a whole duration from 1 to 30 seconds.",true);return;}const current=shots[Number(picked.value)];current[2]=seconds;current[3]=transition.value;render();setNotice("Timeline recalculated.");},true);
- work(panel("Edit a shot",fields(field("Shot",picked),field("Seconds",duration),field("Transition",transition)),actions(apply,button("Export shot list",()=>exportCsv("shot-list.csv",[["Shot","Camera","Seconds","Transition"],...shots])))),panel("Sequence timeline",timeline));
- picked.onchange=selectShot;render();selectShot();
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
+{
+ const video=node("video");video.controls=true;video.preload="metadata";video.className="wide-media";
+ const table=node("div"), state=node("p","","soft"), shot=input("Wide shot"), movement=select(["Static","Pan","Tilt","Push","Handheld"]), transition=select(["Cut","Dissolve","Match cut","Fade"]), points=[];
+ let source="";
+ function clock(s){return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")+"."+Math.floor(s%1*10);}
+ function render(){clear(table);if(!points.length){table.append(node("p","Load a clip and mark a point on the timeline.","soft"));return;}
+ table.append(listTable(["Time","Shot","Movement","Transition",""],points.map(p=>[clock(p.time),p.shot,p.move,p.transition,actions(button("Seek",()=>{video.currentTime=p.time;}),button("Remove",()=>{points.splice(points.indexOf(p),1);render();}))])));}
+ const choose=fileField("Local video clip","video/*",file=>{
+  if(!file.type.startsWith("video/")){setNotice("Choose a supported video file.",true);return;}
+  if(source)URL.revokeObjectURL(source);source=URL.createObjectURL(file);video.src=source;points.length=0;render();state.textContent=file.name;
+ });
+ const mark=button("Mark current time",()=>{
+  if(!source||!Number.isFinite(video.duration)){setNotice("Load a playable clip before marking a point.",true);return;}
+  points.push({time:video.currentTime,shot:shot.value.trim()||"Untitled shot",move:movement.value,transition:transition.value});points.sort((a,b)=>a.time-b.time);render();setNotice("Marker added.");
+ },true);
+ work(panel("Local video",choose,video,state,fields(field("Shot label",shot),field("Camera movement",movement),field("Transition",transition)),actions(mark)),panel("Shot list",table,actions(button("Export cut list",()=>exportCsv("cut-list.csv",[["Seconds","Shot","Movement","Transition"],...points.map(p=>[p.time.toFixed(2),p.shot,p.move,p.transition])])))));
+ render();window.addEventListener("pagehide",()=>{if(source)URL.revokeObjectURL(source);});
 }
 
 </script>

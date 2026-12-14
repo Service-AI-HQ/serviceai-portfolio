@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Dual-camera switcher</title>
 <style>:root{color-scheme:light;--paper:#f3f5f7;--surface:#fff;--ink:#172534;--muted:#526074;--line:#dce2e9;--brand:#165f58;--tint:#e8f4f1;--green:#21705a;--danger:#9b3828;--warn:#845915;--shadow:0 5px 25px #1b34420b}
 *{box-sizing:border-box}
@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="camera-switcher.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Native app previews <span>· Sample data</span></p><h1>Dual-camera switcher</h1><p>Switch two simulated inputs and practice teleprompter controls.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Dual-camera switcher</h1><p>Load locally owned clips, switch layouts, and capture a preview frame.</p></header><div id="tool"></div><p class="native-link"><a href="https://dualcam.stream/">DualCam Ember · Product site ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,21 +243,71 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- const layout=select(["Two-up","Front main","Rear main"]), selected=select(["Front","Rear"]), prompt=textarea("Welcome to the studio. Today we’ll walk through a two-camera setup."), toggle=input("","checkbox"), multiview=node("div","","stack");
- function render(){
-  clear(multiview);
-  const layoutFeeds=layout.value==="Two-up"?["Front","Rear"]: [layout.value.split(" ")[0]];
-  layoutFeeds.forEach(feed=>{
-   const front=feed==="Front";
-   const tile=node("div","","screen "+(front?"":"alt"));
-   tile.append(node("span",(front?"◇":"▣")+"  "+feed+" input","scene"),pill(selected.value===feed?"Program output":"Preview"));
-   multiview.append(tile);
-  });
-  if(toggle.checked)multiview.append(output("Teleprompter",prompt.value||"No script entered."));
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
  }
- work(panel("Camera controls",fields(field("Monitor layout",layout),field("Output source",selected)),field("Show prompter",toggle),field("Prompter script",prompt),node("p","Preview sources are simulated. No camera or microphone is accessed.","soft")),panel("Multiview",multiview));
- onChange(render,layout,selected,toggle,prompt);
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
+{
+ const files={}, videos={}, layout=select(["Side by side","Front camera","Rear camera"]), script=textarea("Welcome to the studio. This is a two-input layout preview."), grid=node("div","","dual-stage"), caption=node("div","","mini-card");
+ function source(key){
+  if(!videos[key]){const v=node("video");v.controls=true;v.muted=true;v.playsInline=true;v.preload="metadata";videos[key]=v;}
+  return videos[key];
+ }
+ function choose(key,label){return fileField(label,"video/*",file=>{
+  if(!file.type.startsWith("video/")){setNotice("Choose a video clip supported by your browser.",true);return;}
+  if(files[key])URL.revokeObjectURL(files[key]);files[key]=URL.createObjectURL(file);source(key).src=files[key];render();setNotice(label+" loaded in this tab.");
+ });}
+ const channels=[["front","Front"],["rear","Rear"]];
+ function shown(){return layout.value==="Side by side"?channels:channels.filter(([,label])=>layout.value.startsWith(label));}
+ function render(){
+  clear(grid);shown().forEach(([key,label])=>grid.append(append(node("section"),node("h3",label+" input"),files[key]?source(key):node("p","Load a local video or use the layout preview.","screen"))));
+  caption.textContent=script.value;caption.style.whiteSpace="pre-wrap";
+ }
+ function snapshot(){
+  const relevant=shown();
+  if(relevant.some(([key])=>!files[key]||source(key).readyState<2)){setNotice("Load and play each visible clip before exporting a frame.",true);return;}
+  const canvas=node("canvas");canvas.width=1280;canvas.height=720;const ctx=canvas.getContext("2d");ctx.fillStyle="#152734";ctx.fillRect(0,0,1280,720);
+  relevant.forEach(([key],i)=>{
+   const v=source(key), width=1280/relevant.length,scale=Math.min(width/v.videoWidth,720/v.videoHeight);
+   ctx.drawImage(v,i*width+(width-v.videoWidth*scale)/2,(720-v.videoHeight*scale)/2,v.videoWidth*scale,v.videoHeight*scale);
+  });
+  downloadUrl("camera-layout.png",canvas.toDataURL("image/png"));
+ }
+ work(panel("Layout and sources",field("Preview layout",layout),choose("front","Front clip"),choose("rear","Rear clip"),field("Prompter",script),actions(button("Download composed frame",snapshot,true)),node("p","This local editor uses video files you choose. It does not open cameras or stream to OBS.","soft")),panel("Two-source preview",grid,caption));
+ onChange(render,layout,script);window.addEventListener("pagehide",()=>Object.values(files).forEach(URL.revokeObjectURL));
 }
 
 </script>

@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="community-directory.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Commerce and websites <span>· Sample data</span></p><h1>Local directory</h1><p>Find, filter, and save example local listings.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Local directory</h1><p>Filter a sample or imported directory, save entries, and export matches.</p></header><div id="tool"></div><p class="native-link"><a href="https://smallbizco.org/">SmallBizCo · Product site ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,18 +243,64 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- const companies=[["Juniper Repair","Services","Central","Tue–Sat"],["Harbor Grain","Food","Waterfront","Daily"],["Birch Books","Retail","Central","Wed–Sun"],["Pine Cycle","Services","North","Mon–Sat"],["Maple Pantry","Food","North","Daily"],["Willow Studio","Retail","Waterfront","Thu–Sun"]];
- const saved=new Set(), query=input("","search"), category=select(["All","Services","Food","Retail"]), district=select(["Anywhere","Central","Waterfront","North"]), results=node("div"), bookmarks=node("div");
- function render(){
-  clear(results);clear(bookmarks);
-  const found=companies.filter(c=>(category.value==="All"||c[1]===category.value)&&(district.value==="Anywhere"||c[2]===district.value)&&c.join(" ").toLowerCase().includes(query.value.trim().toLowerCase()));
-  results.append(node("p",found.length+" local listings","filter-count"));
-  found.forEach(([name,kind,place,hours])=>results.append(record(name,kind+" · "+place+" · "+hours,button((saved.has(name)?"Unsave ":"Save ")+name,()=>{if(saved.has(name)) saved.delete(name); else saved.add(name);render();}))));
-  if(!saved.size)bookmarks.append(node("p","Save a listing to build your shortlist.","soft"));
-  saved.forEach(name=>bookmarks.append(record(name,"Saved listing",button("Remove "+name,()=>{saved.delete(name);render();}))));
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
  }
- work(panel("Discover local businesses",fields(field("Search businesses",query),field("Category",category),field("District",district)),results),panel("Saved places",bookmarks));onChange(render,query,category,district);
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
+{
+ let data=localStore.get("directory-data",[["Juniper Repair","Services","Central","Tue–Sat"],["Harbor Grain","Food","Waterfront","Daily"],["Birch Books","Retail","Central","Wed–Sun"],["Pine Cycle","Services","North","Mon–Sat"]]);
+ let saved=new Set(localStore.get("directory-saved",[])), last=[];
+ const query=input("","search"), filter=select(["All listings","Saved only"]), results=node("div"), count=node("p","","filter-count");
+ function render(){
+  const search=query.value.toLowerCase().trim(); last=data.filter(row=>row.join(" ").toLowerCase().includes(search)&&(filter.value==="All listings"||saved.has(row[0])));
+  clear(results).append(listTable(["Business","Category","District","Hours",""],last.map(row=>[...row,button(saved.has(row[0])?"Remove saved":"Save listing",()=>{if(saved.has(row[0]))saved.delete(row[0]);else saved.add(row[0]);localStore.set("directory-saved",[...saved]);render();})])));
+  count.textContent=last.length+" results · "+saved.size+" saved";
+ }
+ const importer=fileField("Import CSV (Business, Category, District, Hours)",".csv,text/csv",async file=>{
+  try{
+   if(file.size>1e6)throw Error("Choose a CSV under 1 MB.");
+   let rows=csvRows(await file.text());if(rows[0]?.[0].toLowerCase()==="business")rows=rows.slice(1);
+   const normalized=rows.slice(0,300).map(row=>Array.from({length:4},(_,i)=>(row[i]||"").slice(0,120))).filter(row=>row[0]);
+   if(!normalized.length)throw Error("No business rows found.");
+   data=normalized;saved.clear();localStore.set("directory-data",data);localStore.set("directory-saved",[]);render();setNotice(data.length+" rows loaded locally.");
+  }catch(error){setNotice(error.message,true);}
+ });
+ work(panel("Directory",fields(field("Search businesses",query),field("View",filter)),count,results),
+  panel("Directory data",importer,actions(button("Download sample CSV",()=>exportCsv("sample-directory.csv",[["Business","Category","District","Hours"],["Harbor Grain","Food","Waterfront","Daily"]])),button("Export visible listings",()=>exportCsv("visible-listings.csv",[["Business","Category","District","Hours"],...last]),true))));
+ onChange(render,query,filter);
 }
 
 </script>

@@ -103,13 +103,13 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
-</style>
+.dual-stage video,.wide-media{display:block;width:100%;max-height:440px;object-fit:contain;background:#edf1f3;border-radius:9px;margin:8px 0}.dual-stage section{margin-bottom:6px}.native-link{margin:16px 0 0;font-size:.86rem}.screen:fullscreen{background:#182b35;padding:4vw;font-size:4vw;align-content:center}</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="display-layout.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Native app previews <span>· Sample data</span></p><h1>Display layout</h1><p>Simulate pairing a display and choose the content it shows.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Interactive product demo</p><h1>Display layout</h1><p>Open a browser presentation window and update its content from the controls.</p></header><div id="tool"></div><p class="native-link"><a href="https://www.serviceaihq.com/services/apps/sidescreen/">Sidescreen · Product page ↗</a> · <a href="products.html">All public apps and tools</a></p>
 </main>
 <script>
 "use strict";
@@ -243,18 +243,71 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- const target=select(["Sample studio monitor","Sample front desk screen"]), mode=select(["Focus timer","Showcase","Notes"]), headline=input("Welcome to the studio"), display=node("div"), state=node("p","","soft");let paired="";
- function render(){
-  clear(display);
-  state.textContent=paired?"Simulated connection to "+paired+".":"Local preview · no display paired";
-  const descriptions={"Focus timer":"25:00\nFocus session","Showcase":"Visitor links · Contact · Directions","Notes":"Agenda\n1. Welcome\n2. Review next milestone"};
-  const screen=append(node("div","","screen"),node("div",(headline.value||"Untitled screen")+"\n"+descriptions[mode.value],"scene"));display.append(screen);
+const localStore = {
+  get(key,fallback){try{return JSON.parse(localStorage.getItem("portfolio-"+key))??fallback;}catch{return fallback;}},
+  set(key,data){try{localStorage.setItem("portfolio-"+key,JSON.stringify(data));}catch{}}
+};
+function fileField(label,accept,handle){
+ const item=input("","file");item.accept=accept;
+ item.onchange=()=>{const file=item.files[0];if(file)handle(file);};
+ return field(label,item);
+}
+function csvRows(text){
+ const rows=[];let row=[],part="",inside=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(c==='"'){
+   if(inside&&text[i+1]==='"'){part+='"';i+=1;}
+   else inside=!inside;
+  }else if(!inside&&c===","){row.push(part.trim());part="";}
+  else if(!inside&&c==="\n"){row.push(part.trim());if(row.some(Boolean))rows.push(row);row=[];part="";}
+  else part+=c;
  }
- const pair=button("Simulate pairing",()=>{paired=target.value;render();setNotice("Display paired in this demo.");},true);
- const off=button("Disconnect",()=>{paired="";render();setNotice("Returned to the local preview.");});
- work(panel("Display controls",fields(field("Example display",target),field("Display mode",mode)),field("Screen heading",headline),actions(pair,off)),panel("Screen output",state,display));
- onChange(render,mode,headline);
+ row.push(part.trim());if(row.some(Boolean))rows.push(row);
+ if(inside)throw Error("The CSV has an unclosed quoted field.");
+ return rows;
+}
+function imagePicker(label,handle){
+ return fileField(label,"image/png,image/jpeg,image/webp,image/gif,image/avif",file=>{
+  if(!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)||file.size>20e6){setNotice("Choose a supported image under 20 MB.",true);return;}
+  const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{URL.revokeObjectURL(url);handle(img,file);};
+  img.onerror=()=>{URL.revokeObjectURL(url);setNotice("That image could not be opened.",true);};
+  img.src=url;
+ });
+}
+function downloadUrl(filename,url){
+ const link=node("a");link.download=filename;link.href=url;link.click();
+}
+
+{
+ const mode=select(["Showcase","Notes","Focus clock"]), headline=input("Welcome to the studio"), copy=textarea("Guest Wi-Fi • Check-in at the front desk"), display=node("div","","screen"), state=node("p","","soft");
+ let presenter=null,elapsed=0,timer=null;
+ function paint(target){
+  clear(target).append(node("h2",headline.value||"Presentation"));
+  target.append(node("p",mode.value==="Focus clock"?String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):copy.value));
+ }
+ function render(){
+  paint(display);
+  if(presenter&&!presenter.closed){
+   const body=presenter.document.body;const d=presenter.document;
+   body.replaceChildren();
+   const main=d.createElement("main");main.style.cssText="min-height:100vh;display:grid;place-content:center;text-align:center;background:#172c38;color:white;font:clamp(22px,5vw,64px) system-ui;padding:2vw;box-sizing:border-box";
+   const h=d.createElement("h1");h.textContent=headline.value||"Presentation";const p=d.createElement("p");p.textContent=mode.value==="Focus clock"?String(Math.floor(elapsed/60)).padStart(2,"0")+":"+String(elapsed%60).padStart(2,"0"):copy.value;
+   body.style.margin="0";main.append(h,p);body.append(main);
+   state.textContent="Presentation window connected.";
+  }else state.textContent="Local preview.";
+ }
+ const present=button("Open presentation window",()=>{
+  presenter=window.open("","portfolioDisplay","popup,width=900,height=620");
+  if(!presenter){setNotice("Allow pop-ups for a separate window, or use fullscreen preview.",true);return;}
+  presenter.document.title="Presentation";render();
+ },true);
+ const fullscreen=button("Fullscreen preview",()=>{if(display.requestFullscreen)display.requestFullscreen().catch(()=>setNotice("Fullscreen is unavailable in this browser.",true));});
+ const clock=button("Start or reset clock",()=>{elapsed=0;mode.value="Focus clock";clearInterval(timer);timer=setInterval(()=>{elapsed+=1;render();},1000);render();});
+ work(panel("Display controls",fields(field("Layout",mode),field("Heading",headline)),field("Display text",copy),actions(present,fullscreen,clock),state),panel("Presentation preview",display));
+ watchText(render,headline,copy);onChange(render,mode);
+ window.addEventListener("pagehide",()=>{clearInterval(timer);if(presenter&&!presenter.closed)presenter.close();});
 }
 
 </script>
