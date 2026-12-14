@@ -5,36 +5,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Workflow demos</title>
-<style>
-:root{color-scheme:light;--page:#f3f5f7;--surface:#fff;--ink:#17283a;--muted:#435366;--line:#cbd5df;--blue:#154c85;--tint:#edf4fa}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-main{max-width:980px;margin:auto;padding:clamp(26px,6vw,70px) 22px 60px}body.demo main{max-width:740px}
-header{max-width:680px;margin-bottom:30px}h1,h2{line-height:1.12;margin:0 0 12px;letter-spacing:-.035em}
-h1{font-size:clamp(2.25rem,7vw,4.35rem)}h2{font-size:1.35rem}
-p{margin:0;color:var(--muted)}nav{margin-bottom:24px}a{color:var(--blue);text-underline-offset:3px}
-.cards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
-.cards a,.panel{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px}
-.cards a{text-decoration:none;min-height:132px}.cards a:hover{background:var(--tint);border-color:var(--blue)}.cards h2{text-decoration:underline;text-underline-offset:3px}
-form{display:grid;gap:14px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
-label{display:block;font-weight:600}input:not([type=checkbox]),textarea,select{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #8193a6;border-radius:6px;background:var(--surface);color:inherit;font:inherit}
-input[type=checkbox]{accent-color:var(--blue)}textarea{min-height:128px;resize:vertical}
-button{justify-self:start;padding:9px 14px;background:var(--blue);border:0;border-radius:7px;color:#fff;font:600 1rem system-ui;cursor:pointer}
-button:hover{background:#0c3d70}pre{min-height:50px;margin:18px 0 0;padding:12px;background:var(--tint);border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
-:focus-visible{outline:3px solid #1a62a8;outline-offset:4px}
+<style>:root{color-scheme:light;--paper:#f3f5f7;--surface:#fff;--ink:#172534;--muted:#526074;--line:#dce2e9;--brand:#165f58;--tint:#e8f4f1;--green:#21705a;--danger:#9b3828;--warn:#845915;--shadow:0 5px 25px #1b34420b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+a{color:var(--brand);text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+:focus-visible{outline:3px solid #268d80;outline-offset:3px}
+.skip{position:absolute;left:12px;top:-80px;background:#fff;padding:10px;z-index:2}
+.skip:focus{top:12px}
+.topbar{display:flex;align-items:center;gap:24px;padding:14px clamp(18px,4vw,54px);background:#172a36;color:#fff}
+.topbar a{color:#e4edf1;text-decoration:none}
+.topbar nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.topbar nav a{padding:6px 9px;border-radius:6px;font-size:13px}
+.topbar nav a:hover,.topbar nav [aria-current]{background:#344954}
+.mark{font-weight:750;white-space:nowrap}
+.download{font-size:13px;white-space:nowrap}
+.shell{max-width:1220px;padding:35px clamp(16px,4vw,42px) 60px;margin:auto}
+.title,.landing{margin:0 0 26px}
+.title h1,.landing h1{margin:0 0 7px;font-size:clamp(2.25rem,5.5vw,3.45rem);line-height:1.05;letter-spacing:-.055em}
+.title p,.landing p,.soft{color:var(--muted);margin:0}
+.title .eyebrow,.landing .eyebrow{margin:0 0 9px;color:var(--brand);font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.eyebrow span{color:var(--muted);letter-spacing:.04em}
+.landing{padding:30px 0 12px;max-width:700px}
+.landing h1{font-size:clamp(2.85rem,7vw,5rem)}
+.catalog{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:17px;margin:0}
+.demo-card{height:100%;display:block;overflow:hidden;border-radius:13px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink);box-shadow:var(--shadow)}
+.demo-card:hover{border-color:var(--brand)}
+.preview{height:145px;display:grid;place-items:center;background:#deedea;overflow:hidden;padding:16px}
+.preview.ticket-inventory{background:#e5edf9}.preview.ai-visibility-audit{background:#f1e9da}.preview.workout-scheduler{background:#e9e7f6}
+.card-copy{padding:16px 20px 20px}.card-copy h2{margin:3px 0;font-size:1.35rem}.card-copy h2 span{color:var(--brand);float:right}.card-copy p{margin:0;color:var(--muted)}
+.card-group{text-transform:uppercase;font-size:11px;font-weight:750;letter-spacing:.08em;color:var(--muted)}
+.mini-cues,.mini-ticket,.mini-audit,.mini-week{background:var(--surface);padding:13px 17px;border-radius:9px;box-shadow:var(--shadow)}
+.mini-cues{display:grid;grid-template-columns:60px 105px;gap:5px;font-size:13px}
+.mini-cues span,.mini-ticket span,.mini-audit span,.mini-week span{color:var(--muted)}
+.mini-ticket,.mini-audit{min-width:190px}.mini-ticket b,.mini-audit b{font-size:28px;margin-right:8px}
+.mini-ticket div,.mini-audit div{height:6px;margin-top:9px;border-radius:10px;background:linear-gradient(to right,#276c86 84%,#dce5ee 84%)}
+.mini-audit div{background:linear-gradient(to right,#977136 76%,#eee5d5 76%)}
+.mini-week{display:flex;gap:12px;text-align:center}.mini-week span{font-size:11px}.mini-week b{display:block;margin-top:4px;background:#eeeaf9;padding:4px 7px;border-radius:5px;color:#51457d}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:16px;align-items:start}
+.panel,.kpi,.toolbar{background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow)}
+.panel{padding:17px;min-width:0}.panel-head,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toolbar{padding:10px 13px;margin-bottom:13px}.panel h2,.panel h3{margin:0;font-size:1.02rem}.panel-head{margin-bottom:12px}
+.toolbar label{display:flex;align-items:center;gap:8px;font-weight:650}.toolbar select{min-width:145px}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.btn{background:var(--surface);border:1px solid #b7c4cf;border-radius:7px;padding:7px 10px;font-weight:680;font-size:.86rem;white-space:nowrap}
+.btn:hover{border-color:var(--brand)}.primary{background:var(--brand);color:white;border-color:var(--brand)}
+.ghost{border-color:transparent;background:transparent}.quiet{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;white-space:nowrap;border-radius:5px;background:#eef2f5;padding:3px 6px;font-size:11px;font-weight:750;color:#41536a}
+.pill.good{background:#e8f5ee;color:#246146}.pill.alert{background:#fbefe8;color:#8d392a}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.kpi{padding:12px 14px}.kpi span{display:block;color:var(--muted);font-size:.8rem;font-weight:650}.kpi strong{display:block;font-size:1.55rem;letter-spacing:-.035em;margin-top:2px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:left}
+th{font-size:.75rem;color:var(--muted);letter-spacing:.02em;font-weight:750}
+td,th{padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.cell-input{min-width:74px;width:100%;padding:5px 6px}
+.cue-name{min-width:135px}.cue-owner{min-width:88px}.cue-time{min-width:84px}
+input:not([type=checkbox]),select,textarea{border:1px solid #939faf;border-radius:6px;padding:6px 8px;background:#fff}
+input[type=checkbox]{accent-color:var(--brand)}
+.field{display:grid;gap:4px;font-size:.84rem;font-weight:690}
+.field input,.field select{width:100%;min-width:0}.fields{display:grid;gap:11px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stack{display:grid;gap:12px}.bar{display:flex;min-height:12px;overflow:hidden;border-radius:6px;background:#e8eef1}.bar span{min-width:0}
+.bars{display:grid;gap:11px}.bar-label{display:flex;justify-content:space-between;font-size:.83rem;margin-bottom:4px}
+.record{padding:9px 0;border-bottom:1px solid var(--line)}.record:last-child{border-bottom:0}.record strong{display:block}.record p{margin:3px 0;color:var(--muted);font-size:.88rem}
+.notice{min-height:1.4em;font-size:.86rem;color:var(--green);margin:10px 1px}.danger{color:var(--danger)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}
+.day{min-width:0;min-height:71px;border:1px solid var(--line);border-radius:7px;background:#fff;text-align:center;padding:5px 3px;font-size:12px}
+.day b,.day span{display:block}.day b{font-size:16px}.day[aria-pressed="true"]{border-color:var(--brand);background:var(--tint)}.day span{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.check{display:flex;align-items:start;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}.check input{margin-top:4px}.check strong,.check small{display:block}.check small{color:var(--muted)}
+@media(max-width:800px){.topbar{gap:9px;flex-wrap:wrap}.topbar nav{order:3;flex-basis:100%}.topbar .download{margin-left:auto}.grid{grid-template-columns:1fr}.title{margin-bottom:17px}}
+@media(max-width:540px){.catalog{grid-template-columns:1fr}.panel{padding:12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar label{width:100%}.title h1{font-size:2.3rem}}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 13px;margin:12px 0;color:var(--muted);font-size:.75rem}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Workflow demos</h1>
-    <p>Try four interactive examples with fictional data. Each demo runs in your browser.</p>
-  </header>
-  <ul class="cards">
-    <li><a href="run-of-show.html"><h2>Run of show</h2><p>Turn a sample agenda into a cue list and flag missing owners.</p></a></li>
-    <li><a href="ticket-inventory.html"><h2>Ticket inventory</h2><p>Adjust holds, comps, and sold tickets to see how many seats are available.</p></a></li>
-    <li><a href="ai-visibility-audit.html"><h2>AI visibility audit</h2><p>Score the evidence a sample business website provides.</p></a></li>
-    <li><a href="workout-scheduler.html"><h2>Workout scheduler</h2><p>Reschedule or skip a sample workout and see the updated plan.</p></a></li>
-  </ul>
+<a class="skip" href="#main">Skip to workspace</a>
+
+<main id="main" class="shell">
+<header class="landing"><p class="eyebrow">Demo library</p><h1>Try the workflows</h1><p>Four interactive workspaces with fictional data. Open any demo to try a workflow or download its standalone HTML file.</p></header><ul class="catalog"><li><a class="demo-card" href="run-of-show.html"><div class="preview run-of-show" aria-hidden="true"><div class="mini-cues"><span>18:00</span><b>Doors open</b><span>18:30</span><b>Welcome</b><span>19:00</span><b>Keynote</b></div></div><div class="card-copy"><div class="card-group">Event production</div><h2>Run of show<span aria-hidden="true">↗</span></h2><p>Build a cue sheet, assign owners, and resolve timing conflicts.</p></div></a></li><li><a class="demo-card" href="ticket-inventory.html"><div class="preview ticket-inventory" aria-hidden="true"><div class="mini-ticket"><b>84%</b><span>Sell-through</span><div></div></div></div><div class="card-copy"><div class="card-group">Tour operations</div><h2>Ticket inventory<span aria-hidden="true">↗</span></h2><p>Manage holds and track sell-through across three performances.</p></div></a></li><li><a class="demo-card" href="ai-visibility-audit.html"><div class="preview ai-visibility-audit" aria-hidden="true"><div class="mini-audit"><b>76</b><span>Evidence score</span><div></div></div></div><div class="card-copy"><div class="card-group">Search intelligence</div><h2>AI visibility audit<span aria-hidden="true">↗</span></h2><p>Review a simulated audit, verify evidence, and export the next steps.</p></div></a></li><li><a class="demo-card" href="workout-scheduler.html"><div class="preview workout-scheduler" aria-hidden="true"><div class="mini-week"><span>M<b>✓</b></span><span>T<b>·</b></span><span>W<b>A</b></span><span>T<b>R</b></span><span>F<b>B</b></span></div></div><div class="card-copy"><div class="card-group">Fitness operations</div><h2>Workout planner<span aria-hidden="true">↗</span></h2><p>Rebalance a training week and record completed sessions.</p></div></a></li></ul>
 </main>
 </body>
 </html>

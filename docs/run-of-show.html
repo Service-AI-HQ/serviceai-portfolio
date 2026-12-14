@@ -5,60 +5,178 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Run of show</title>
-<style>
-:root{color-scheme:light;--page:#f3f5f7;--surface:#fff;--ink:#17283a;--muted:#435366;--line:#cbd5df;--blue:#154c85;--tint:#edf4fa}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
-main{max-width:980px;margin:auto;padding:clamp(26px,6vw,70px) 22px 60px}body.demo main{max-width:740px}
-header{max-width:680px;margin-bottom:30px}h1,h2{line-height:1.12;margin:0 0 12px;letter-spacing:-.035em}
-h1{font-size:clamp(2.25rem,7vw,4.35rem)}h2{font-size:1.35rem}
-p{margin:0;color:var(--muted)}nav{margin-bottom:24px}a{color:var(--blue);text-underline-offset:3px}
-.cards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
-.cards a,.panel{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px}
-.cards a{text-decoration:none;min-height:132px}.cards a:hover{background:var(--tint);border-color:var(--blue)}.cards h2{text-decoration:underline;text-underline-offset:3px}
-form{display:grid;gap:14px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
-label{display:block;font-weight:600}input:not([type=checkbox]),textarea,select{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #8193a6;border-radius:6px;background:var(--surface);color:inherit;font:inherit}
-input[type=checkbox]{accent-color:var(--blue)}textarea{min-height:128px;resize:vertical}
-button{justify-self:start;padding:9px 14px;background:var(--blue);border:0;border-radius:7px;color:#fff;font:600 1rem system-ui;cursor:pointer}
-button:hover{background:#0c3d70}pre{min-height:50px;margin:18px 0 0;padding:12px;background:var(--tint);border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
-:focus-visible{outline:3px solid #1a62a8;outline-offset:4px}
+<style>:root{color-scheme:light;--paper:#f3f5f7;--surface:#fff;--ink:#172534;--muted:#526074;--line:#dce2e9;--brand:#165f58;--tint:#e8f4f1;--green:#21705a;--danger:#9b3828;--warn:#845915;--shadow:0 5px 25px #1b34420b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+a{color:var(--brand);text-underline-offset:3px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+:focus-visible{outline:3px solid #268d80;outline-offset:3px}
+.skip{position:absolute;left:12px;top:-80px;background:#fff;padding:10px;z-index:2}
+.skip:focus{top:12px}
+.topbar{display:flex;align-items:center;gap:24px;padding:14px clamp(18px,4vw,54px);background:#172a36;color:#fff}
+.topbar a{color:#e4edf1;text-decoration:none}
+.topbar nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.topbar nav a{padding:6px 9px;border-radius:6px;font-size:13px}
+.topbar nav a:hover,.topbar nav [aria-current]{background:#344954}
+.mark{font-weight:750;white-space:nowrap}
+.download{font-size:13px;white-space:nowrap}
+.shell{max-width:1220px;padding:35px clamp(16px,4vw,42px) 60px;margin:auto}
+.title,.landing{margin:0 0 26px}
+.title h1,.landing h1{margin:0 0 7px;font-size:clamp(2.25rem,5.5vw,3.45rem);line-height:1.05;letter-spacing:-.055em}
+.title p,.landing p,.soft{color:var(--muted);margin:0}
+.title .eyebrow,.landing .eyebrow{margin:0 0 9px;color:var(--brand);font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.eyebrow span{color:var(--muted);letter-spacing:.04em}
+.landing{padding:30px 0 12px;max-width:700px}
+.landing h1{font-size:clamp(2.85rem,7vw,5rem)}
+.catalog{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:0;gap:17px;margin:0}
+.demo-card{height:100%;display:block;overflow:hidden;border-radius:13px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--ink);box-shadow:var(--shadow)}
+.demo-card:hover{border-color:var(--brand)}
+.preview{height:145px;display:grid;place-items:center;background:#deedea;overflow:hidden;padding:16px}
+.preview.ticket-inventory{background:#e5edf9}.preview.ai-visibility-audit{background:#f1e9da}.preview.workout-scheduler{background:#e9e7f6}
+.card-copy{padding:16px 20px 20px}.card-copy h2{margin:3px 0;font-size:1.35rem}.card-copy h2 span{color:var(--brand);float:right}.card-copy p{margin:0;color:var(--muted)}
+.card-group{text-transform:uppercase;font-size:11px;font-weight:750;letter-spacing:.08em;color:var(--muted)}
+.mini-cues,.mini-ticket,.mini-audit,.mini-week{background:var(--surface);padding:13px 17px;border-radius:9px;box-shadow:var(--shadow)}
+.mini-cues{display:grid;grid-template-columns:60px 105px;gap:5px;font-size:13px}
+.mini-cues span,.mini-ticket span,.mini-audit span,.mini-week span{color:var(--muted)}
+.mini-ticket,.mini-audit{min-width:190px}.mini-ticket b,.mini-audit b{font-size:28px;margin-right:8px}
+.mini-ticket div,.mini-audit div{height:6px;margin-top:9px;border-radius:10px;background:linear-gradient(to right,#276c86 84%,#dce5ee 84%)}
+.mini-audit div{background:linear-gradient(to right,#977136 76%,#eee5d5 76%)}
+.mini-week{display:flex;gap:12px;text-align:center}.mini-week span{font-size:11px}.mini-week b{display:block;margin-top:4px;background:#eeeaf9;padding:4px 7px;border-radius:5px;color:#51457d}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:16px;align-items:start}
+.panel,.kpi,.toolbar{background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow)}
+.panel{padding:17px;min-width:0}.panel-head,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toolbar{padding:10px 13px;margin-bottom:13px}.panel h2,.panel h3{margin:0;font-size:1.02rem}.panel-head{margin-bottom:12px}
+.toolbar label{display:flex;align-items:center;gap:8px;font-weight:650}.toolbar select{min-width:145px}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}.btn{background:var(--surface);border:1px solid #b7c4cf;border-radius:7px;padding:7px 10px;font-weight:680;font-size:.86rem;white-space:nowrap}
+.btn:hover{border-color:var(--brand)}.primary{background:var(--brand);color:white;border-color:var(--brand)}
+.ghost{border-color:transparent;background:transparent}.quiet{color:var(--muted)}
+.pill{display:inline-flex;align-items:center;white-space:nowrap;border-radius:5px;background:#eef2f5;padding:3px 6px;font-size:11px;font-weight:750;color:#41536a}
+.pill.good{background:#e8f5ee;color:#246146}.pill.alert{background:#fbefe8;color:#8d392a}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.kpi{padding:12px 14px}.kpi span{display:block;color:var(--muted);font-size:.8rem;font-weight:650}.kpi strong{display:block;font-size:1.55rem;letter-spacing:-.035em;margin-top:2px}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:left}
+th{font-size:.75rem;color:var(--muted);letter-spacing:.02em;font-weight:750}
+td,th{padding:8px 7px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.cell-input{min-width:74px;width:100%;padding:5px 6px}
+.cue-name{min-width:135px}.cue-owner{min-width:88px}.cue-time{min-width:84px}
+input:not([type=checkbox]),select,textarea{border:1px solid #939faf;border-radius:6px;padding:6px 8px;background:#fff}
+input[type=checkbox]{accent-color:var(--brand)}
+.field{display:grid;gap:4px;font-size:.84rem;font-weight:690}
+.field input,.field select{width:100%;min-width:0}.fields{display:grid;gap:11px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stack{display:grid;gap:12px}.bar{display:flex;min-height:12px;overflow:hidden;border-radius:6px;background:#e8eef1}.bar span{min-width:0}
+.bars{display:grid;gap:11px}.bar-label{display:flex;justify-content:space-between;font-size:.83rem;margin-bottom:4px}
+.record{padding:9px 0;border-bottom:1px solid var(--line)}.record:last-child{border-bottom:0}.record strong{display:block}.record p{margin:3px 0;color:var(--muted);font-size:.88rem}
+.notice{min-height:1.4em;font-size:.86rem;color:var(--green);margin:10px 1px}.danger{color:var(--danger)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}
+.day{min-width:0;min-height:71px;border:1px solid var(--line);border-radius:7px;background:#fff;text-align:center;padding:5px 3px;font-size:12px}
+.day b,.day span{display:block}.day b{font-size:16px}.day[aria-pressed="true"]{border-color:var(--brand);background:var(--tint)}.day span{color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.check{display:flex;align-items:start;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}.check input{margin-top:4px}.check strong,.check small{display:block}.check small{color:var(--muted)}
+@media(max-width:800px){.topbar{gap:9px;flex-wrap:wrap}.topbar nav{order:3;flex-basis:100%}.topbar .download{margin-left:auto}.grid{grid-template-columns:1fr}.title{margin-bottom:17px}}
+@media(max-width:540px){.catalog{grid-template-columns:1fr}.panel{padding:12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar label{width:100%}.title h1{font-size:2.3rem}}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 13px;margin:12px 0;color:var(--muted);font-size:.75rem}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
 </style>
 </head>
-<body class="demo">
-<main>
-  <nav aria-label="Demo navigation"><a href="index.html">All demos</a></nav>
-  <header><h1>Run of show</h1><p>Enter one cue per line. Separate the time, cue, and optional owner with a pipe (|).</p></header>
-  <section class="panel" aria-label="Interactive example">
-<form id="cues" aria-label="Run of show inputs">
-<label>Agenda<textarea name="agenda" maxlength="3500">18:00 | Doors
-18:30 | Welcome | Stage manager
-19:15 | Closing</textarea></label>
-<button type="submit">Build cue list</button>
-</form>
-    <pre id="cues-output" aria-live="polite" aria-atomic="true"></pre>
-  </section>
+<body>
+<a class="skip" href="#main">Skip to workspace</a>
+<header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html" aria-current="page">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="run-of-show.html" download>Download HTML ↓</a></header>
+<main id="main" class="shell">
+<header class="title"><p class="eyebrow">Event production <span>· Sample data</span></p><h1>Run of show</h1><p>Build a cue sheet, assign owners, and resolve timing conflicts.</p></header><div class="toolbar"><label>Show <select id="show"><option value="keynote">Summit keynote</option><option value="awards">Evening awards</option></select></label><div class="actions"><button id="sort" class="btn">Sort by time</button><button id="export" class="btn">Export rundown</button><button id="add" class="btn primary">Add cue</button></div></div>
+<div class="kpis"><div class="kpi"><span>Cues</span><strong id="count"></strong></div><div class="kpi"><span>Show window</span><strong id="window"></strong></div><div class="kpi"><span>Missing owners</span><strong id="gaps"></strong></div><div class="kpi"><span>Timing conflicts</span><strong id="conflicts"></strong></div></div>
+<div class="grid"><section class="panel"><div class="panel-head"><h2>Cue sheet</h2><span class="soft">Edit any row</span></div><div class="table-wrap"><table><thead><tr><th>Start</th><th>Cue</th><th>Owner</th><th>Min</th><th>Department</th><th>Actions</th></tr></thead><tbody id="rundown"></tbody></table></div><p id="notice" class="notice" role="status"></p></section>
+<aside class="panel"><div class="panel-head"><h2>Needs attention</h2></div><div id="issues"></div></aside></div>
+
 </main>
 <script>
 "use strict";
-function makeCues(agenda) {
-  const lines = agenda.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  if (lines.length === 0) return "Add at least one agenda line.";
-  let gaps = 0;
-  const cues = lines.map(line => {
-    const [time, cue, owner] = line.split("|").map(value => value.trim());
-    if (!cue) return "Check format: " + line;
-    if (!owner) gaps += 1;
-    return [time || "Time needed", cue, owner || "Owner needed"].join(" · ");
+const byId = (id) => document.getElementById(id);
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, character =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
+const integer = (value) => new Intl.NumberFormat("en-US").format(value);
+function setNotice(text, error = false) {
+  byId("notice").textContent = text;
+  byId("notice").classList.toggle("danger", error);
+}
+function exportCsv(filename, rows) {
+  const cell = (value) => {
+    let text = String(value);
+    if (/^[\s]*[+=@-]|^[\t\r\n]/.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"', '""') + '"';
+  };
+  const contents = rows.map(row => row.map(cell).join(",")).join("\r\n") + "\r\n";
+  const url = URL.createObjectURL(new Blob([contents], {type:"text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url; link.download = filename; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 250);
+}
+
+const casts = {
+  keynote:[["18:00","Doors open","Front of house",20,"House"],["18:20","House to half","Lighting",5,"Lighting"],["18:25","Welcome","Stage lead",10,"Stage"],["18:32","Keynote playback","Video lead",20,"Video"],["18:55","Audience Q&A","",15,"Stage"],["19:10","Closing sting","Audio lead",4,"Audio"]],
+  awards:[["19:00","Reception opens","Front of house",20,"House"],["19:20","Host walk-on","Stage lead",5,"Stage"],["19:25","Awards block","",25,"Stage"],["19:47","Winner photo call","Photography",10,"Media"],["20:00","Exit music","Audio lead",10,"Audio"]]
+};
+let rows = casts.keynote.map(row => [...row]);
+const fields = ["Start time","Cue name","Owner","Duration","Department"];
+const departments = ["House","Lighting","Stage","Video","Audio","Media"];
+const minute = (value) => {const [hours,mins] = value.split(":").map(Number); return value ? hours * 60 + mins : null;};
+const clock = (value) => String(Math.floor(value/60)).padStart(2,"0") + ":" + String(value%60).padStart(2,"0");
+function inspect() {
+  const missing = [];
+  const overlaps = [];
+  const timed = [];
+  const incomplete = [];
+  rows.forEach(([time,name,owner,duration],i) => {
+    const label = name.trim() || "Cue " + (i + 1);
+    if (!owner.trim()) missing.push(label);
+    if (!name.trim() || !time || Number(duration) < 1) incomplete.push(label);
+    const start = minute(time);
+    if (start !== null && Number(duration)>0) timed.push({label,start,end:start+Number(duration)});
   });
-  return cues.join("\n") + "\n\nMissing owners: " + gaps;
+  timed.sort((a,b)=>a.start-b.start);
+  timed.forEach((cue,index)=>timed.slice(index+1).forEach(next=>{
+    if(next.start<cue.end) overlaps.push(cue.label+" overlaps "+next.label);
+  }));
+  return {missing,overlaps,incomplete,timed};
 }
-function displayDemo(id, render) {
-  const form = document.getElementById(id);
-  const output = document.getElementById(id + "-output");
-  const show = () => { output.textContent = render(new FormData(form), form); };
-  form.addEventListener("submit", event => { event.preventDefault(); show(); });
-  show();
+function recalc() {
+  const {missing,overlaps,incomplete,timed} = inspect();
+  byId("count").textContent=rows.length;
+  byId("gaps").textContent=missing.length;
+  byId("conflicts").textContent=overlaps.length;
+  byId("window").textContent=timed.length ? clock(timed[0].start)+"–"+clock(Math.max(...timed.map(cue=>cue.end))) : "—";
+  const groups=[[missing,"Assign an owner"],[overlaps,"Timing conflict"],[incomplete,"Complete the cue"]];
+  byId("issues").innerHTML=groups.flatMap(([items,title])=>items.map(item=>'<div class="record"><strong>'+title+'</strong><p>'+escapeHtml(item)+'</p></div>')).join("") || '<span class="pill good">Rundown ready</span>';
 }
-displayDemo("cues", data => makeCues(data.get("agenda")));
+function render() {
+  byId("rundown").innerHTML=rows.map((row,index)=>{
+    const attrs=(col)=>'data-row="'+index+'" data-col="'+col+'" aria-label="'+fields[col]+' '+(index+1)+'"';
+    const input=(col,type,extra="")=>'<input class="cell-input '+(col===1?"cue-name":col===2?"cue-owner":col===0?"cue-time":"")+'" type="'+type+'" '+attrs(col)+' value="'+escapeHtml(row[col])+'" '+extra+'>';
+    return '<tr><td>'+input(0,"time")+'</td><td>'+input(1,"text",'maxlength="70"')+'</td><td>'+input(2,"text",'maxlength="55"')+'</td><td>'+input(3,"number",'min="1" max="240"')+'</td><td><select '+attrs(4)+'>'+departments.map(d=>'<option'+(d===row[4]?' selected':'')+'>'+d+'</option>').join("")+'</select></td><td><button class="btn ghost" data-remove="'+index+'" aria-label="Remove cue '+(index+1)+'">Remove</button></td></tr>';
+  }).join("");
+  recalc();
+}
+byId("rundown").addEventListener("input",event=>{
+  const {row,col}=event.target.dataset;
+  if(row!==undefined) {
+    rows[row][col]=col==="3" ? Math.min(240,Math.max(0,Number(event.target.value)||0)) : event.target.value;
+    recalc();
+  }
+});
+byId("rundown").addEventListener("click",event=>{
+  if(event.target.dataset.remove===undefined)return;
+  rows.splice(Number(event.target.dataset.remove),1);render();setNotice("Cue removed.");
+  byId("add").focus();
+});
+byId("show").addEventListener("change",event=>{rows=casts[event.target.value].map(row=>[...row]);render();setNotice("Sample rundown loaded.");});
+byId("sort").onclick=()=>{rows.sort((a,b)=>(minute(a[0])??1440)-(minute(b[0])??1440));render();setNotice("Cues sorted by time.");};
+byId("add").onclick=()=>{rows.push(["","","",5,"Stage"]);render();byId("rundown").querySelector('[data-row="'+(rows.length-1)+'"][data-col="1"]').focus();setNotice("Cue added.");};
+byId("export").onclick=()=>{exportCsv("rundown.csv",[fields,...rows]);setNotice("Rundown exported.");};
+render();
+
 </script>
 </body>
 </html>
