@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Ticket inventory</title>
+<style>
+:root{color-scheme:light;--page:#f3f5f7;--surface:#fff;--ink:#17283a;--muted:#435366;--line:#cbd5df;--blue:#154c85;--tint:#edf4fa}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:clamp(26px,6vw,70px) 22px 60px}body.demo main{max-width:740px}
+header{max-width:680px;margin-bottom:30px}h1,h2{line-height:1.12;margin:0 0 12px;letter-spacing:-.035em}
+h1{font-size:clamp(2.25rem,7vw,4.35rem)}h2{font-size:1.35rem}
+p{margin:0;color:var(--muted)}nav{margin-bottom:24px}a{color:var(--blue);text-underline-offset:3px}
+.cards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.cards a,.panel{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px}
+.cards a{text-decoration:none;min-height:132px}.cards a:hover{background:var(--tint);border-color:var(--blue)}.cards h2{text-decoration:underline;text-underline-offset:3px}
+form{display:grid;gap:14px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+label{display:block;font-weight:600}input:not([type=checkbox]),textarea,select{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid #8193a6;border-radius:6px;background:var(--surface);color:inherit;font:inherit}
+input[type=checkbox]{accent-color:var(--blue)}textarea{min-height:128px;resize:vertical}
+button{justify-self:start;padding:9px 14px;background:var(--blue);border:0;border-radius:7px;color:#fff;font:600 1rem system-ui;cursor:pointer}
+button:hover{background:#0c3d70}pre{min-height:50px;margin:18px 0 0;padding:12px;background:var(--tint);border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+:focus-visible{outline:3px solid #1a62a8;outline-offset:4px}
+</style>
+</head>
+<body class="demo">
+<main>
+  <nav aria-label="Demo navigation"><a href="index.html">All demos</a></nav>
+  <header><h1>Ticket inventory</h1><p>Change the sample allocations, then calculate the number of seats still available.</p></header>
+  <section class="panel" aria-label="Interactive example">
+<form id="tickets" aria-label="Ticket inventory inputs">
+<div class="fields">
+<label>Capacity<input name="capacity" type="number" min="0" max="1000000" step="1" value="1250" required></label>
+<label>Sold<input name="sold" type="number" min="0" max="1000000" step="1" value="870" required></label>
+<label>Holds<input name="holds" type="number" min="0" max="1000000" step="1" value="120" required></label>
+<label>Kills<input name="kills" type="number" min="0" max="1000000" step="1" value="40" required></label>
+<label>Comps<input name="comps" type="number" min="0" max="1000000" step="1" value="25" required></label>
+</div>
+<button type="submit">Calculate availability</button>
+</form>
+    <pre id="tickets-output" aria-live="polite" aria-atomic="true"></pre>
+  </section>
+</main>
+<script>
+"use strict";
+function getAvailability(capacity, sold, holds, kills, comps) {
+  const remaining = capacity - sold - holds - kills - comps;
+  if (remaining < 0) return "Allocations exceed capacity by " + Math.abs(remaining).toLocaleString() + " seats.";
+  return remaining.toLocaleString() + " seats available for sale.";
+}
+function displayDemo(id, render) {
+  const form = document.getElementById(id);
+  const output = document.getElementById(id + "-output");
+  const show = () => { output.textContent = render(new FormData(form), form); };
+  form.addEventListener("submit", event => { event.preventDefault(); show(); });
+  show();
+}
+displayDemo("tickets", data => getAvailability(...["capacity","sold","holds","kills","comps"].map(key => Number(data.get(key)))));
+</script>
+</body>
+</html>

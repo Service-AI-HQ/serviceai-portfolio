@@ -1,6 +1,11 @@
 # Portfolio demos
 
-These walkthroughs show the behavior of selected projects using fictional inputs. The interactive examples run in your browser. Open [index.html](../docs/index.html) locally to change the inputs.
+These walkthroughs show the behavior of selected projects using fictional inputs. The interactive examples run in your browser. Open [the live demo hub](https://service-ai-hq.github.io/serviceai-portfolio/) or choose a demo:
+
+- [Run of show](https://service-ai-hq.github.io/serviceai-portfolio/run-of-show.html)
+- [Ticket inventory](https://service-ai-hq.github.io/serviceai-portfolio/ticket-inventory.html)
+- [AI visibility audit](https://service-ai-hq.github.io/serviceai-portfolio/ai-visibility-audit.html)
+- [Workout scheduler](https://service-ai-hq.github.io/serviceai-portfolio/workout-scheduler.html)
 
 ## Run of show
 
@@ -19,4 +24,3 @@ In the demo, mark whether a site exposes a sitemap, organized page metadata, pub
 Move a fictional workout to another date or skip it and see the resulting plan. In Body Ops, a native SwiftUI client calls server endpoints to make those changes.
 
 [Back to the portfolio](../README.md)
-
