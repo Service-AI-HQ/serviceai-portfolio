@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Session recorder</title>
 <style>:root{color-scheme:light;--paper:#f3f5f7;--surface:#fff;--ink:#172534;--muted:#526074;--line:#dce2e9;--brand:#165f58;--tint:#e8f4f1;--green:#21705a;--danger:#9b3828;--warn:#845915;--shadow:0 5px 25px #1b34420b}
 *{box-sizing:border-box}
@@ -103,13 +103,25 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
+.capture-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin:12px 0}
+.capture-item{padding:0;text-align:left;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.capture-item[aria-pressed="true"]{outline:2px solid var(--brand);outline-offset:1px}
+.capture-item img,.capture-thumb{width:100%;height:78px;display:grid;place-items:center;object-fit:cover;background:#e6eff2;color:var(--brand);font-size:11px;font-weight:750;letter-spacing:.08em;text-align:center;padding:4px}
+.capture-item strong{display:block;overflow-wrap:anywhere;padding:8px 8px 1px}
+.capture-item small{display:block;padding:0 8px 8px;color:var(--muted)}
+.capture-preview{display:block;width:100%;max-height:340px;object-fit:contain;border:1px solid var(--line);background:#edf1f2;border-radius:8px}
+.file-upload{display:block;background:var(--tint);border:1px dashed #6b9c94;padding:12px;border-radius:8px;margin-bottom:12px}
+.file-upload input{display:block;max-width:100%;margin-top:6px}
+.native-link{margin:16px 0 0;font-size:.86rem}
+.clock{font-size:2.8rem;font-variant-numeric:tabular-nums;letter-spacing:-.04em;margin:0 0 4px}
+audio{display:block;width:100%;margin:10px 0}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="session-recorder.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Native app previews <span>· Sample data</span></p><h1>Session recorder</h1><p>Run a simulated recording and mark moments for review.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Native app previews</p><h1>Session recorder</h1><p>Record, mark, and replay audio locally, or try the fictional sample session.</p></header><div id="tool"></div><p class="native-link"><a href="https://apps.apple.com/us/app/team-recorder/id6815457327">View native app on the App Store ↗</a></p>
 </main>
 <script>
 "use strict";
@@ -243,26 +255,66 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- let active=false, finished=false, markers=[], started=0, seconds=0, timer=null;
- const time=node("p","00:00","metric"), list=node("div"), transcript=node("div");
- const timerLabel=total=>String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");
- const update=()=>{time.textContent=timerLabel(active?Math.floor((Date.now()-started)/1000):seconds);};
- const start=button("Start simulated recording",()=>{
-  active=true;finished=false;markers=[];seconds=0;started=Date.now();clear(list);clear(transcript);start.disabled=true;mark.disabled=false;stop.disabled=false;
-  update();timer=setInterval(update,250);setNotice("Simulated recording started.");
- },true);
- const mark=button("Mark moment",()=>{const at=Math.floor((Date.now()-started)/1000);markers.push(at);list.append(record(timerLabel(at),"Review marker"));});
- const stop=button("Stop and review",()=>{
-  if(!active)return;seconds=Math.floor((Date.now()-started)/1000);active=false;finished=true;clearInterval(timer);update();
-  start.disabled=false;mark.disabled=true;stop.disabled=true;
-  clear(transcript).append(output("Sample transcript","Host: Confirm the rehearsal window.\nProducer: Send the updated rundown to the crew."),pill(markers.length+" review markers"));
-  exportButton.disabled=false;setNotice("Sample session ready for review.");
- });
- const exportButton=button("Export review notes",()=>{if(finished)saveText("session-review.txt","Simulated recording · "+timerLabel(seconds)+"\n"+markers.map(timerLabel).join("\n")+"\nConfirm rehearsal and send rundown.");});
- mark.disabled=true;stop.disabled=true;exportButton.disabled=true;
- work(panel("Recorder preview",time,actions(start,mark,stop),node("p","No microphone is accessed. The transcript is fictional.","soft")),panel("Session review",list,transcript,actions(exportButton)));
+const timerText=node("p","00:00","clock"), state=node("p","Ready","soft"), player=node("div","","stack"), list=node("div"), markers=[];
+let recorder=null, stream=null, chunks=[], audioUrl="", started=0, elapsed=0, timer=null, sample=false;
+const seconds=()=>Math.floor((elapsed+(started?Date.now()-started:0))/1000);
+const format=value=>String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
+function paint(){timerText.textContent=format(seconds());}
+function renderMarkers(){clear(list);markers.forEach((at,index)=>list.append(record(format(at),"Marker "+(index+1))));}
+function showClip(blob, extension){
+ if(audioUrl)URL.revokeObjectURL(audioUrl);
+ audioUrl=URL.createObjectURL(blob);
+ const audio=node("audio");audio.controls=true;audio.src=audioUrl;audio.preload="metadata";
+ const save=node("a","Download audio","btn");save.href=audioUrl;save.download="session."+extension;
+ clear(player).append(audio,actions(save));
 }
+function reset(isSample){
+ sample=isSample;elapsed=0;started=Date.now();markers.length=0;clear(player);renderMarkers();paint();
+ start.disabled=true;demo.disabled=true;pause.disabled=false;stop.disabled=false;mark.disabled=false;
+ state.textContent=isSample?"Sample session running":"Recording locally · microphone active";
+ timer=setInterval(paint,200);
+}
+function finish(){
+ if(started)elapsed+=Date.now()-started;
+ started=0;clearInterval(timer);paint();
+ state.textContent=sample?"Sample session finished":"Recording finished";
+ pause.textContent="Pause";pause.disabled=true;stop.disabled=true;mark.disabled=true;start.disabled=false;demo.disabled=false;
+}
+const start=button("Record microphone",async()=>{
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setNotice("Microphone recording is unavailable here. Try the sample session.",true);return;}
+ start.disabled=true;demo.disabled=true;state.textContent="Waiting for microphone permission";
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
+  recorder.onstop=()=>{
+   stream.getTracks().forEach(track=>track.stop());
+   const mime=recorder.mimeType||"audio/webm";
+   showClip(new Blob(chunks,{type:mime}),mime.includes("mp4")?"m4a":mime.includes("ogg")?"ogg":"webm");
+   finish();
+  };
+  recorder.start();reset(false);
+ }catch{
+  stream?.getTracks().forEach(track=>track.stop());start.disabled=false;demo.disabled=false;state.textContent="Ready";
+  setNotice("Microphone access was unavailable. You can still try the sample session.",true);
+ }
+},true);
+const demo=button("Try sample session",()=>reset(true));
+const pause=button("Pause",()=>{
+ if(started){elapsed+=Date.now()-started;started=0;if(!sample)recorder.pause();pause.textContent="Resume";state.textContent="Paused";}
+ else{started=Date.now();if(!sample)recorder.resume();pause.textContent="Pause";state.textContent=sample?"Sample session running":"Recording locally · microphone active";}
+ paint();
+});
+const mark=button("Add marker",()=>{markers.push(seconds());renderMarkers();});
+const stop=button("Stop",()=>{
+ if(!sample){stop.disabled=true;recorder.stop();return;}
+ clear(player).append(output("Sample review","Review marked moments in the list. The sample session did not record audio."));
+ finish();
+});
+pause.disabled=true;mark.disabled=true;stop.disabled=true;
+work(panel("Recorder",timerText,state,actions(start,demo),actions(pause,mark,stop),node("p","Audio stays in this tab until you download it.","soft")),
+ panel("Playback and markers",player,list));
+window.addEventListener("pagehide",()=>stream?.getTracks().forEach(track=>track.stop()));
 
 </script>
 </body>

@@ -28,11 +28,13 @@
 | Flipur Vision | [Property concepts](https://service-ai-hq.github.io/serviceai-portfolio/property-concepts.html) | Compare layout states and make a before-and-after presentation note. |
 | ServiceAi Tap | [Digital contact card](https://service-ai-hq.github.io/serviceai-portfolio/digital-card.html) | Edit a digital profile and simulate its NFC route. |
 | DualCam | [Dual-camera switcher](https://service-ai-hq.github.io/serviceai-portfolio/camera-switcher.html) | Switch two simulated inputs and practice teleprompter controls. |
-| Kapture | [Screenshot library](https://service-ai-hq.github.io/serviceai-portfolio/screenshot-library.html) | Search OCR examples and recategorize saved captures. |
-| Team Recorder | [Session recorder](https://service-ai-hq.github.io/serviceai-portfolio/session-recorder.html) | Run a simulated recording and mark moments for review. |
+| Kapture | [Screenshot library](https://service-ai-hq.github.io/serviceai-portfolio/screenshot-library.html) | Import screenshots, edit categories, and search filenames and notes. |
+| Team Recorder | [Session recorder](https://service-ai-hq.github.io/serviceai-portfolio/session-recorder.html) | Record and mark local audio, or try a sample session. |
 | Penfire | [Dictation workbench](https://service-ai-hq.github.io/serviceai-portfolio/dictation-workbench.html) | Apply vocabulary changes and format a sample transcript. |
 | Body Ops | [Workout planner](https://service-ai-hq.github.io/serviceai-portfolio/workout-scheduler.html) | Move workouts between days and track completed sessions. |
 | Sidescreen | [Display layout](https://service-ai-hq.github.io/serviceai-portfolio/display-layout.html) | Simulate pairing a display and choose the content it shows. |
 | Cadence Reply | [Reply drafter](https://service-ai-hq.github.io/serviceai-portfolio/reply-drafter.html) | Choose a context and tone, then review and revise a reply. |
+
+Native downloads: [Kapture Fun](https://apps.apple.com/us/app/kapture-fun/id6789932921) and [Team Recorder](https://apps.apple.com/us/app/team-recorder/id6815457327).
 
 [Back to the portfolio](../README.md)

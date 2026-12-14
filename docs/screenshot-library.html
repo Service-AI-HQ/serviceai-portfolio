@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Screenshot library</title>
 <style>:root{color-scheme:light;--paper:#f3f5f7;--surface:#fff;--ink:#172534;--muted:#526074;--line:#dce2e9;--brand:#165f58;--tint:#e8f4f1;--green:#21705a;--danger:#9b3828;--warn:#845915;--shadow:0 5px 25px #1b34420b}
 *{box-sizing:border-box}
@@ -103,13 +103,25 @@ input[type=checkbox]{accent-color:var(--brand)}
 .chatline{padding:8px 10px;background:#edf2f5;border-radius:9px;margin-bottom:7px}.chatline.agent{background:var(--tint)}
 .metric{background:#eef4f8;border-left:3px solid var(--brand);padding:10px;margin-bottom:10px;color:var(--ink)}
 .filter-count{font-size:.88rem;margin:4px 0;color:var(--muted)}
+.capture-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px;margin:12px 0}
+.capture-item{padding:0;text-align:left;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--ink)}
+.capture-item[aria-pressed="true"]{outline:2px solid var(--brand);outline-offset:1px}
+.capture-item img,.capture-thumb{width:100%;height:78px;display:grid;place-items:center;object-fit:cover;background:#e6eff2;color:var(--brand);font-size:11px;font-weight:750;letter-spacing:.08em;text-align:center;padding:4px}
+.capture-item strong{display:block;overflow-wrap:anywhere;padding:8px 8px 1px}
+.capture-item small{display:block;padding:0 8px 8px;color:var(--muted)}
+.capture-preview{display:block;width:100%;max-height:340px;object-fit:contain;border:1px solid var(--line);background:#edf1f2;border-radius:8px}
+.file-upload{display:block;background:var(--tint);border:1px dashed #6b9c94;padding:12px;border-radius:8px;margin-bottom:12px}
+.file-upload input{display:block;max-width:100%;margin-top:6px}
+.native-link{margin:16px 0 0;font-size:.86rem}
+.clock{font-size:2.8rem;font-variant-numeric:tabular-nums;letter-spacing:-.04em;margin:0 0 4px}
+audio{display:block;width:100%;margin:10px 0}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to workspace</a>
 <header class="topbar"><a class="mark" href="index.html">Workflow demos</a><nav aria-label="Demos"><a href="index.html">Demo library</a><a href="run-of-show.html">Run of show</a><a href="ticket-inventory.html">Ticket inventory</a><a href="ai-visibility-audit.html">AI visibility audit</a><a href="workout-scheduler.html">Workout planner</a></nav><a class="download" href="screenshot-library.html" download>Download HTML ↓</a></header>
 <main id="main" class="shell">
-<header class="title"><p class="eyebrow">Native app previews <span>· Sample data</span></p><h1>Screenshot library</h1><p>Search OCR examples and recategorize saved captures.</p></header><div id="tool"></div>
+<header class="title"><p class="eyebrow">Native app previews</p><h1>Screenshot library</h1><p>Import images, organize them, and search titles or notes. Images stay in this browser.</p></header><div id="tool"></div><p class="native-link"><a href="https://apps.apple.com/us/app/kapture-fun/id6789932921">View native app on the App Store ↗</a></p>
 </main>
 <script>
 "use strict";
@@ -243,23 +255,90 @@ function appointment({title, offers, staff, mode}) {
   onChange(render,service,provider,date);
 }
 
-{
- const captures=[["Arrival details","Gate B12 · 10:20 boarding","Travel"],["Studio supplies","Canvas packs and sample boards · 42.00","Receipts"],["Workshop recipe","Green lentils, lemon, olive oil","Reference"],["Hotel confirmation","Arrival 3 pm · reservation SAMPLE-14","Travel"],["Lighting notes","Left key at 30 degrees","Reference"]];
- const categories=["Travel","Receipts","Reference","Unsorted"];
- const query=input("","search"), filter=select(["All",...categories]), grid=node("div"), detail=node("div");let selected=captures[0];
- function render(){
-  const text=query.value.toLowerCase().trim(), found=captures.filter(c=>(filter.value==="All"||c[2]===filter.value)&&c.join(" ").toLowerCase().includes(text));
-  if(!found.includes(selected))selected=found[0];
-  clear(grid).append(node("p",found.length+" sample captures","filter-count"));
-  found.forEach(c=>grid.append(record(c[0],c[2]+" · "+c[1],button("Open "+c[0],()=>{selected=c;render();}))));
-  clear(detail);
-  if(!selected)return;
-  const next=select(categories);next.value=selected[2];
-  const change=button("Move capture",()=>{selected[2]=next.value;render();setNotice("Category updated.");},true);
-  detail.append(output(selected[0],selected[1]),field("Move to category",next),actions(change));
+const categories=["Unsorted","Travel","Receipts","Reference","Personal"];
+const samples=[
+ {id:"sample-1",name:"Arrival details",category:"Travel",notes:"Gate B12 · 10:20 boarding"},
+ {id:"sample-2",name:"Studio supplies",category:"Receipts",notes:"Canvas packs and sample boards · 42.00"},
+ {id:"sample-3",name:"Workshop recipe",category:"Reference",notes:"Green lentils, lemon, olive oil"}
+];
+let imports=[], selected=samples[0].id, database=null;
+const objectUrls=new Map(), finder=input("","search"), categoryFilter=select(["All",...categories]), gallery=node("div","","capture-grid"), detail=node("div","","stack"), summary=node("p","","filter-count");
+const importFile=input("","file");importFile.accept="image/png,image/jpeg,image/webp,image/gif,image/avif";importFile.multiple=true;
+const upload=field("Import screenshots",importFile);upload.classList.add("file-upload");
+function connect(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open("local-screenshot-library",1);
+  req.onupgradeneeded=()=>req.result.createObjectStore("captures",{keyPath:"id"});
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+}
+function localRequest(mode,action){
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction("captures",mode);const req=action(tx.objectStore("captures"));
+  tx.oncomplete=()=>resolve(req.result);
+  tx.onerror=()=>reject(tx.error);
+  tx.onabort=()=>reject(tx.error);
+ });
+}
+function preview(item){
+ if(!objectUrls.has(item.id))objectUrls.set(item.id,URL.createObjectURL(item.blob));
+ const image=node("img");image.src=objectUrls.get(item.id);image.alt=item.name;
+ return image;
+}
+function render(){
+ const words=finder.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+ const matching=[...imports,...samples].filter(item=> (categoryFilter.value==="All"||item.category===categoryFilter.value)&&words.every(word=>(item.name+" "+item.notes+" "+item.category).toLowerCase().includes(word)));
+ if(!matching.some(item=>item.id===selected))selected=matching[0]?.id;
+ summary.textContent=matching.length+" matching · "+imports.length+" imported";
+ clear(gallery);clear(detail);
+ for(const item of matching){
+  const tile=node("button","","capture-item");tile.type="button";tile.setAttribute("aria-pressed",item.id===selected);
+  tile.append(item.blob?preview(item):node("span","SAMPLE CAPTURE","capture-thumb"),node("strong",item.name),node("small",item.category));
+  tile.onclick=()=>{selected=item.id;render();};gallery.append(tile);
  }
- work(panel("Screenshot library",fields(field("Search recognized text",query),field("Category",filter)),grid),panel("Capture details",detail));
- onChange(render,query,filter);
+ const item=matching.find(item=>item.id===selected);
+ if(!item){detail.append(node("p","No screenshots match these filters.","soft"));return;}
+ if(!item.blob){detail.append(output(item.name,item.notes),pill("Fictional sample"));return;}
+ const image=preview(item);image.className="capture-preview";
+ const name=input(item.name), notes=textarea(item.notes), moving=select(categories);moving.value=item.category;
+ const save=button("Save screenshot details",async()=>{
+  item.name=name.value.trim()||"Untitled screenshot";item.category=moving.value;item.notes=notes.value.trim();
+  try{if(database)await localRequest("readwrite",store=>store.put(item));setNotice(database?"Details saved in this browser.":"Details saved for this session.");}
+  catch{setNotice("Details updated for this session, but browser storage is full.",true);}
+  render();
+ },true);
+ const download=node("a","Download image","btn");download.href=objectUrls.get(item.id);download.download=item.filename;
+ const remove=button("Remove from library",async()=>{
+  if(!remove.dataset.confirm){remove.dataset.confirm="yes";remove.textContent="Confirm removal";return;}
+  try{if(database)await localRequest("readwrite",store=>store.delete(item.id));}
+  catch{setNotice("The browser could not remove this copy.",true);return;}
+  imports=imports.filter(value=>value.id!==item.id);URL.revokeObjectURL(objectUrls.get(item.id));objectUrls.delete(item.id);render();setNotice("Removed from this library.");
+ });
+ detail.append(image,field("Title",name),field("Category",moving),field("Notes or copied screenshot text",notes),actions(save,download,remove));
+}
+async function addFiles(files){
+ const images=Array.from(files).filter(file=>/^(image\/(png|jpeg|webp|gif|avif))$/.test(file.type)&&file.size<12*1024*1024).slice(0,15);
+ if(!images.length){setNotice("Choose a PNG, JPEG, WebP, GIF, or AVIF under 12 MB.",true);return;}
+ let persisted=0;
+ for(const file of images){
+  const filename=file.name||"Pasted screenshot.png";
+  const item={id:crypto.randomUUID?.()??("capture-"+Date.now()+"-"+Math.random().toString(36).slice(2)),filename,name:filename.replace(/\.[^.]+$/,"")||"Screenshot",notes:"",category:"Unsorted",blob:file,added:Date.now()};
+  if(database){try{await localRequest("readwrite",store=>store.put(item));persisted+=1;}catch{}}
+  imports.unshift(item);
+ }
+ selected=imports[0].id;categoryFilter.value="All";finder.value="";render();
+ setNotice(images.length+" screenshot"+(images.length===1?"":"s")+" added. "+(persisted===images.length?"Saved in this browser.":"Some images are available for this session only."));
+}
+importFile.onchange=()=>{void addFiles(importFile.files);importFile.value="";};
+document.addEventListener("paste",event=>{
+ if(!event.clipboardData?.files.length)return;
+ event.preventDefault();void addFiles(event.clipboardData.files);
+});
+work(panel("Screenshot library",upload,fields(field("Search names and notes",finder),field("Category",categoryFilter)),summary,gallery),panel("Image and details",detail));
+onChange(render,finder,categoryFilter);
+if(typeof indexedDB!=="undefined"){
+ connect().then(async db=>{database=db;const loaded=await localRequest("readonly",store=>store.getAll());imports=[...imports,...loaded.filter(item=>!imports.some(existing=>existing.id===item.id))].sort((a,b)=>b.added-a.added);render();}).catch(()=>setNotice("Persistent storage is unavailable; imports work for this session only.",true));
 }
 
 </script>
